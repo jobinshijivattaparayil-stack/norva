@@ -591,7 +591,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        heading('Today's meals'),
+        heading("Today's meals"),
         if (meals.isEmpty)
           panel(
             child: const Text(
@@ -775,7 +775,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              heading('Today's summary'),
+              heading("Today's summary"),
               Text('Calories: ${calories.toStringAsFixed(0)} kcal'),
               Text('Protein: ${protein.toStringAsFixed(1)} g'),
               Text('Water: ${water.toStringAsFixed(1)} L'),
