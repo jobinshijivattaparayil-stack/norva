@@ -198,7 +198,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String goal = 'Cutting';
   String userName = 'Athlete';
+int age = 25;
+String sex = 'Male';
+double heightCm = 170;
+double currentWeight = 70;
+double targetWeight = 65;
 
+String activityLevel = 'Moderately active';
+
+double carbTarget = 250;
+double fatTarget = 60;
+double fiberTarget = 28;
+
+final ageController = TextEditingController(text: '25');
+final heightController = TextEditingController(text: '170');
+final currentWeightController = TextEditingController(text: '70');
+final targetWeightController = TextEditingController(text: '65');
   double calories = 0;
   double protein = 0;
   double carbs = 0;
@@ -230,22 +245,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ];
 
   void updateGoal(String value) {
-    setState(() {
-      goal = value;
+  setState(() {
+    goal = value;
+    calculateNutritionTargets();
+  });
+}
 
-      // These are demonstration targets, not personalized prescriptions.
-      if (goal == 'Cutting') {
-        calorieTarget = 2000;
-        proteinTarget = 140;
-      } else if (goal == 'Bulking') {
-        calorieTarget = 2800;
-        proteinTarget = 150;
-      } else {
-        calorieTarget = 2500;
-        proteinTarget = 145;
-      }
-    });
+void calculateNutritionTargets() {
+  final a = ageController.text;
+  final h = heightController.text;
+  final w = currentWeightController.text;
+  final t = targetWeightController.text;
+
+  final parsedAge = int.tryParse(a);
+  final parsedHeight = double.tryParse(h);
+  final parsedWeight = double.tryParse(w);
+  final parsedTarget = double.tryParse(t);
+
+  if (parsedAge == null ||
+      parsedHeight == null ||
+      parsedWeight == null ||
+      parsedTarget == null ||
+      parsedAge < 18 ||
+      parsedHeight <= 0 ||
+      parsedWeight <= 0 ||
+      parsedTarget <= 0) {
+    return;
   }
+
+  age = parsedAge;
+  heightCm = parsedHeight;
+  currentWeight = parsedWeight;
+  targetWeight = parsedTarget;
+
+  final bmr = sex == 'Male'
+      ? (10 * currentWeight) + (6.25 * heightCm) - (5 * age) + 5
+      : (10 * currentWeight) + (6.25 * heightCm) - (5 * age) - 161;
+
+  double activityMultiplier = 1.55;
+
+  switch (activityLevel) {
+    case 'Sedentary':
+      activityMultiplier = 1.2;
+      break;
+    case 'Lightly active':
+      activityMultiplier = 1.375;
+      break;
+    case 'Very active':
+      activityMultiplier = 1.725;
+      break;
+    case 'Moderately active':
+      activityMultiplier = 1.55;
+      break;
+  }
+
+  final maintenanceCalories = bmr * activityMultiplier;
+
+  if (goal == 'Cutting') {
+    calorieTarget = maintenanceCalories - 300;
+  } else if (goal == 'Bulking') {
+    calorieTarget = maintenanceCalories + 250;
+  } else {
+    calorieTarget = maintenanceCalories + 150;
+  }
+
+  final proteinFactor = goal == 'Cutting' ? 2.0 : 1.8;
+
+  proteinTarget = currentWeight * proteinFactor;
+  fatTarget = currentWeight * 0.8;
+
+  carbTarget = ((calorieTarget -
+          (proteinTarget * 4) -
+          (fatTarget * 9)) /
+      4).clamp(0.0, 1000.0).toDouble();
+
+  fiberTarget = (calorieTarget / 1000) * 14;
+}
 
   void addMeal() {
     final nameController = TextEditingController();
@@ -808,112 +883,206 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget profilePage() {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text(
-          'YOUR PROFILE',
-          style: TextStyle(
-            color: ivory,
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
-          ),
+  return ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      const Text(
+        'YOUR PROFILE',
+        style: TextStyle(
+          color: ivory,
+          fontSize: 25,
+          fontWeight: FontWeight.bold,
         ),
-        const SizedBox(height: 20),
-        panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              heading('Personal details'),
-              TextField(
-                controller: TextEditingController(text: userName),
-                decoration: const InputDecoration(labelText: 'Your name'),
-                onChanged: (value) {
-                  userName = value;
+      ),
+      const SizedBox(height: 20),
+
+      panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading('Personal information'),
+
+            TextField(
+              controller: TextEditingController(text: userName),
+              decoration: const InputDecoration(labelText: 'Your name'),
+              onChanged: (value) => userName = value,
+            ),
+
+            const SizedBox(height: 15),
+
+            _field(ageController, 'Age (years)'),
+            _field(heightController, 'Height (cm)'),
+            _field(currentWeightController, 'Current weight (kg)'),
+            _field(targetWeightController, 'Target weight (kg)'),
+
+            const SizedBox(height: 10),
+
+            const Text('Sex',
+                style: TextStyle(color: paleGold)),
+
+            DropdownButtonFormField<String>(
+              value: sex,
+              dropdownColor: charcoal,
+              items: const [
+                DropdownMenuItem(
+                  value: 'Male',
+                  child: Text('Male'),
+                ),
+                DropdownMenuItem(
+                  value: 'Female',
+                  child: Text('Female'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    sex = value;
+                    calculateNutritionTargets();
+                  });
+                }
+              },
+            ),
+
+            const SizedBox(height: 18),
+
+            const Text('Activity level',
+                style: TextStyle(color: paleGold)),
+
+            DropdownButtonFormField<String>(
+              value: activityLevel,
+              dropdownColor: charcoal,
+              items: const [
+                DropdownMenuItem(
+                  value: 'Sedentary',
+                  child: Text('Sedentary'),
+                ),
+                DropdownMenuItem(
+                  value: 'Lightly active',
+                  child: Text('Lightly active'),
+                ),
+                DropdownMenuItem(
+                  value: 'Moderately active',
+                  child: Text('Moderately active'),
+                ),
+                DropdownMenuItem(
+                  value: 'Very active',
+                  child: Text('Very active'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    activityLevel = value;
+                    calculateNutritionTargets();
+                  });
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+
+      panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading('Fitness goal'),
+
+            DropdownButtonFormField<String>(
+              value: goal,
+              dropdownColor: charcoal,
+              items: const [
+                DropdownMenuItem(
+                  value: 'Cutting',
+                  child: Text('Cutting'),
+                ),
+                DropdownMenuItem(
+                  value: 'Bulking',
+                  child: Text('Bulking'),
+                ),
+                DropdownMenuItem(
+                  value: 'Lean Bulking',
+                  child: Text('Lean Bulking'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) updateGoal(value);
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              'YOUR DAILY NUTRITION TARGETS',
+              style: TextStyle(
+                color: gold,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            Text('Calories: ${calorieTarget.toStringAsFixed(0)} kcal'),
+            Text('Protein: ${proteinTarget.toStringAsFixed(1)} g'),
+            Text('Carbohydrates: ${carbTarget.toStringAsFixed(1)} g'),
+            Text('Fat: ${fatTarget.toStringAsFixed(1)} g'),
+            Text('Fiber: ${fiberTarget.toStringAsFixed(1)} g'),
+
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  final a = int.tryParse(ageController.text);
+                  final h = double.tryParse(heightController.text);
+                  final w = double.tryParse(currentWeightController.text);
+                  final t = double.tryParse(targetWeightController.text);
+
+                  if (a == null || h == null || w == null ||
+                      t == null || a < 18 || h <= 0 || w <= 0 || t <= 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Enter valid adult profile details.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+
+                  setState(() {
+                    calculateNutritionTargets();
+                  });
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Nutrition targets updated!'),
+                    ),
+                  );
                 },
+                child: const Text('SAVE PROFILE & CALCULATE'),
               ),
-              const SizedBox(height: 15),
-              const Text(
-                'More profile fields, including age, height, weight and activity level, will be added next.',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+            ),
+
+            const SizedBox(height: 10),
+
+            const Text(
+              'Targets are estimates based on a standard energy equation. '
+              'They are not medical prescriptions. This calculator is intended '
+              'for adults and is not suitable for pregnancy or certain medical conditions.',
+              style: TextStyle(
+                color: Colors.white54,
+                fontSize: 10,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              heading('Fitness goal'),
-              DropdownButtonFormField<String>(
-                value: goal,
-                dropdownColor: charcoal,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Cutting',
-                    child: Text('Cutting'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Bulking',
-                    child: Text('Bulking'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Lean Bulking',
-                    child: Text('Lean Bulking'),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) updateGoal(value);
-                },
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Example calorie target: ${calorieTarget.toStringAsFixed(0)} kcal',
-                style: const TextStyle(color: ivory),
-              ),
-              Text(
-                'Example protein target: ${proteinTarget.toStringAsFixed(0)} g',
-                style: const TextStyle(color: ivory),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'These are demonstration values, not personalized nutrition recommendations.',
-                style: TextStyle(color: Colors.white54, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-        panel(
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'NOVRA',
-                style: TextStyle(
-                  color: gold,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 5,
-                ),
-              ),
-              SizedBox(height: 5),
-              Text(
-                'EVOLVE EVERY DAY.',
-                style: TextStyle(
-                  color: paleGold,
-                  letterSpacing: 2,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
+}
 
   @override
   Widget build(BuildContext context) {
