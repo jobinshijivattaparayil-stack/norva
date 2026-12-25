@@ -1,14 +1,15 @@
-
-import 'dart:async';
+                                                                                                                                                                                                                                                                                                                       
 import 'package:flutter/material.dart';
 
 void main() {
   runApp(const NovraApp());
 }
 
-const Color lime = Color(0xFFB8F36B);
-const Color background = Color(0xFF090B09);
-const Color surface = Color(0xFF171B16);
+const Color obsidian = Color(0xFF10100E);
+const Color gold = Color(0xFFC5A15B);
+const Color paleGold = Color(0xFFE5C98B);
+const Color ivory = Color(0xFFF5F0E5);
+const Color charcoal = Color(0xFF292722);
 
 class NovraApp extends StatelessWidget {
   const NovraApp({super.key});
@@ -16,72 +17,387 @@ class NovraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'NOVRA',
       debugShowCheckedModeBanner: false,
+      title: 'NOVRA',
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: background,
+        scaffoldBackgroundColor: obsidian,
+        colorScheme: const ColorScheme.dark(
+          primary: gold,
+          secondary: paleGold,
+          surface: charcoal,
+        ),
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: lime,
-          brightness: Brightness.dark,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: obsidian,
+          foregroundColor: ivory,
+          elevation: 0,
         ),
       ),
-      home: const BrandSplashScreen(),
+      home: const WelcomeScreen(),
     );
   }
 }
 
-// 1. BRAND INTRO SCREEN
-
-class BrandSplashScreen extends StatefulWidget {
-  const BrandSplashScreen({super.key});
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
 
   @override
-  State<BrandSplashScreen> createState() =>
-      _BrandSplashScreenState();
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _BrandSplashScreenState extends State<BrandSplashScreen> {
-  @override
-  void initState() {
-    super.initState();
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  int stage = 0;
 
-    Timer(const Duration(milliseconds: 1600), () {
-      if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const LogoFlashScreen(),
-        ),
-      );
-    });
-  }
+  final List<String> quotes = [
+    'Your only limit is the one you set.',
+    'Small steps create extraordinary results.',
+    'Discipline today. Strength tomorrow.',
+    'Become better than yesterday.',
+    'Progress begins when excuses end.',
+    'Your future is built by what you do today.',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
+    final int day = DateTime.now().difference(
+      DateTime(DateTime.now().year, 1, 1),
+    ).inDays;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (stage == 0) ...[
+                  const Icon(
+                    Icons.bolt,
+                    color: gold,
+                    size: 90,
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'NOVRA',
+                    style: TextStyle(
+                      color: gold,
+                      fontSize: 42,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 9,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'EVOLVE EVERY DAY.',
+                    style: TextStyle(
+                      color: ivory,
+                      letterSpacing: 4,
+                      fontSize: 12,
+                    ),
+                  ),
+                ] else if (stage == 1) ...[
+                  const Icon(
+                    Icons.bolt,
+                    color: paleGold,
+                    size: 110,
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'IGNITE YOUR POTENTIAL',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: ivory,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                ] else ...[
+                  const Text(
+                    'YOUR DAILY MINDSET',
+                    style: TextStyle(
+                      color: gold,
+                      letterSpacing: 3,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  Text(
+                    '"${quotes[day % quotes.length]}"',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: ivory,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'NO EXCUSES. JUST EVOLUTION.',
+                    style: TextStyle(
+                      color: paleGold,
+                      letterSpacing: 2,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 65),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: gold,
+                      foregroundColor: obsidian,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () {
+                      if (stage < 2) {
+                        setState(() => stage++);
+                      } else {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DashboardScreen(),
+                          ),
+                        );
+                      }
+                    },
+                    child: Text(
+                      stage == 2 ? "LET'S EVOLVE" : 'CONTINUE',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  int selectedTab = 0;
+
+  String goal = 'Cutting';
+  String userName = 'Athlete';
+
+  double calories = 0;
+  double protein = 0;
+  double carbs = 0;
+  double fat = 0;
+  double fiber = 0;
+  double water = 0;
+
+  double calorieTarget = 2000;
+  double proteinTarget = 140;
+
+  int completedExercises = 0;
+
+  final List<Map<String, dynamic>> meals = [];
+  final List<Map<String, dynamic>> exercises = [
+    {'name': 'Push-ups', 'sets': 3, 'reps': 12, 'weight': 0.0, 'done': false},
+    {'name': 'Squats', 'sets': 3, 'reps': 15, 'weight': 0.0, 'done': false},
+    {'name': 'Bench Press', 'sets': 3, 'reps': 10, 'weight': 20.0, 'done': false},
+    {'name': 'Dumbbell Rows', 'sets': 3, 'reps': 12, 'weight': 10.0, 'done': false},
+  ];
+
+  final List<double> weightHistory = [72, 71.8, 72.2, 71.5, 71.2, 71.0];
+
+  final List<String> tabNames = [
+    'Home',
+    'Nutrition',
+    'Workout',
+    'Progress',
+    'Profile',
+  ];
+
+  void updateGoal(String value) {
+    setState(() {
+      goal = value;
+
+      // These are demonstration targets, not personalized prescriptions.
+      if (goal == 'Cutting') {
+        calorieTarget = 2000;
+        proteinTarget = 140;
+      } else if (goal == 'Bulking') {
+        calorieTarget = 2800;
+        proteinTarget = 150;
+      } else {
+        calorieTarget = 2500;
+        proteinTarget = 145;
+      }
+    });
+  }
+
+  void addMeal() {
+    final nameController = TextEditingController();
+    final calorieController = TextEditingController();
+    final proteinController = TextEditingController();
+    final carbsController = TextEditingController();
+    final fatController = TextEditingController();
+    final fiberController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: charcoal,
+          title: const Text('ADD MEAL'),
+          content: SingleChildScrollView(
+            child: Column(
+              children: [
+                _field(nameController, 'Meal name'),
+                _field(calorieController, 'Calories'),
+                _field(proteinController, 'Protein (g)'),
+                _field(carbsController, 'Carbs (g)'),
+                _field(fatController, 'Fat (g)'),
+                _field(fiberController, 'Fiber (g)'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('CANCEL'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final c = double.tryParse(calorieController.text) ?? 0;
+                final p = double.tryParse(proteinController.text) ?? 0;
+                final cb = double.tryParse(carbsController.text) ?? 0;
+                final f = double.tryParse(fatController.text) ?? 0;
+                final fi = double.tryParse(fiberController.text) ?? 0;
+
+                setState(() {
+                  meals.add({
+                    'name': nameController.text.isEmpty
+                        ? 'Meal'
+                        : nameController.text,
+                    'calories': c,
+                    'protein': p,
+                    'carbs': cb,
+                    'fat': f,
+                    'fiber': fi,
+                  });
+
+                  calories += c;
+                  protein += p;
+                  carbs += cb;
+                  fat += f;
+                  fiber += fi;
+                });
+
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('ADD'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _field(TextEditingController controller, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  Widget panel({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(bottom: 15),
+      decoration: BoxDecoration(
+        color: charcoal,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: gold.withAlpha(65)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget heading(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          color: gold,
+          fontSize: 13,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 2,
+        ),
+      ),
+    );
+  }
+
+  Widget metric(String name, double current, double target, String unit) {
+    final progress = target <= 0
+        ? 0.0
+        : (current / target).clamp(0.0, 1.0).toDouble();
+
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: obsidian,
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'NOVRA',
-              style: TextStyle(
-                color: lime,
-                fontSize: 45,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 12,
+              name,
+              style: const TextStyle(color: paleGold, fontSize: 11),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              '${current.toStringAsFixed(0)}',
+              style: const TextStyle(
+                color: ivory,
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            SizedBox(height: 12),
             Text(
-              'EVOLVE EVERY DAY.',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                letterSpacing: 4,
+              '/ ${target.toStringAsFixed(0)} $unit',
+              style: const TextStyle(color: Colors.white54, fontSize: 10),
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                backgroundColor: Colors.white12,
+                color: gold,
               ),
             ),
           ],
@@ -89,369 +405,643 @@ class _BrandSplashScreenState extends State<BrandSplashScreen> {
       ),
     );
   }
-}
 
-// 2. QUICK NEON LOGO FLASH
-
-class LogoFlashScreen extends StatefulWidget {
-  const LogoFlashScreen({super.key});
-
-  @override
-  State<LogoFlashScreen> createState() =>
-      _LogoFlashScreenState();
-}
-
-class _LogoFlashScreenState extends State<LogoFlashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController controller;
-  Timer? navigationTimer;
-
-  @override
-  void initState() {
-    super.initState();
-
-    controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 650),
-    );
-
-    controller.forward();
-
-    navigationTimer = Timer(
-      const Duration(milliseconds: 1100),
-      () {
-        if (!mounted) return;
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const DailyQuoteScreen(),
+  Widget homePage() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text(
+          'WELCOME BACK,',
+          style: TextStyle(
+            color: paleGold,
+            letterSpacing: 2,
+            fontSize: 11,
           ),
-        );
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    navigationTimer?.cancel();
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: AnimatedBuilder(
-          animation: controller,
-          builder: (context, child) {
-            final flash = 1 -
-                (controller.value - 0.5).abs() * 2;
-
-            return Transform.scale(
-              scale: 0.75 + controller.value * 0.3,
-              child: Container(
-                height: 130,
-                width: 130,
-                decoration: BoxDecoration(
-                  color: lime.withOpacity(
-                    0.08 + flash * 0.35,
-                  ),
-                  borderRadius: BorderRadius.circular(32),
-                  border: Border.all(
-                    color: lime.withOpacity(
-                      0.4 + flash * 0.6,
-                    ),
-                    width: 2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: lime.withOpacity(
-                        flash.clamp(0.0, 1.0) * 0.8,
-                      ),
-                      blurRadius: 55,
-                      spreadRadius: 8,
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Text(
-                    'N',
-                    style: TextStyle(
-                      color: lime,
-                      fontSize: 78,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
         ),
-      ),
-    );
-  }
-}
-
-// 3. DAILY MOTIVATIONAL QUOTE
-
-class DailyQuoteScreen extends StatelessWidget {
-  const DailyQuoteScreen({super.key});
-
-  static const List<String> quotes = [
-    'Your only competition is who you were yesterday.',
-    'Discipline creates the results motivation cannot.',
-    'Small progress is still progress. Keep moving.',
-    'Build your body. Strengthen your mind.',
-    'Consistency is the real secret to transformation.',
-    'The body achieves what the mind believes.',
-    'Become stronger than your excuses.',
-    'Progress begins when comfort ends.',
-  ];
-
-  String getDailyQuote() {
-    final dayNumber =
-        DateTime.now().difference(DateTime(2024, 1, 1)).inDays;
-
-    return quotes[dayNumber % quotes.length];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+        const SizedBox(height: 5),
+        Text(
+          userName.toUpperCase(),
+          style: const TextStyle(
+            color: ivory,
+            fontSize: 29,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'EVOLVE EVERY DAY.',
+          style: TextStyle(color: gold, letterSpacing: 3, fontSize: 10),
+        ),
+        const SizedBox(height: 25),
+        panel(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'TODAY\'S MINDSET',
-                style: TextStyle(
-                  color: lime,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 4,
-                ),
-              ),
-              const SizedBox(height: 35),
-              const Icon(
-                Icons.format_quote,
-                color: lime,
-                size: 48,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                getDailyQuote(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                '— NO ONE',
-                style: TextStyle(
-                  color: Colors.white38,
-                  letterSpacing: 3,
-                  fontSize: 11,
-                ),
-              ),
-              const SizedBox(height: 65),
-              SizedBox(
-                width: double.infinity,
-                height: 58,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const DashboardScreen(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: lime,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text(
-                    'LET\'S EVOLVE',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                ),
+              heading('Daily nutrition'),
+              Row(
+                children: [
+                  metric('CALORIES', calories, calorieTarget, 'kcal'),
+                  const SizedBox(width: 12),
+                  metric('PROTEIN', protein, proteinTarget, 'g'),
+                ],
               ),
             ],
           ),
         ),
-      ),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Other nutrients'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  nutrient('Fiber', fiber, 'g'),
+                  nutrient('Carbs', carbs, 'g'),
+                  nutrient('Fat', fat, 'g'),
+                ],
+              ),
+            ],
+          ),
+        ),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Water intake'),
+              Text(
+                '${water.toStringAsFixed(1)} L',
+                style: const TextStyle(
+                  color: ivory,
+                  fontSize: 27,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Text(
+                'Daily goal: 2.5 L (example)',
+                style: TextStyle(color: Colors.white54, fontSize: 11),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setState(() {
+                          water = (water - 0.25).clamp(0.0, 20.0).toDouble();
+                        });
+                      },
+                      child: const Text('- 250 ml'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        setState(() => water += 0.25);
+                      },
+                      child: const Text('+ 250 ml'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Workout overview'),
+              Text(
+                '$completedExercises / ${exercises.length} exercises completed',
+                style: const TextStyle(color: ivory, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: exercises.isEmpty
+                    ? 0
+                    : completedExercises / exercises.length,
+                color: gold,
+                backgroundColor: Colors.white12,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Consistency creates progress.',
+                style: TextStyle(color: paleGold),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
-}
 
-// 4. MAIN DASHBOARD
-
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
-
-  Widget dashboardCard(
-    IconData icon,
-    String title,
-    String subtitle,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: lime.withOpacity(0.13),
+  Widget nutrient(String name, double value, String unit) {
+    return Column(
+      children: [
+        Text(
+          value.toStringAsFixed(0),
+          style: const TextStyle(
+            color: ivory,
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            height: 52,
-            width: 52,
-            decoration: BoxDecoration(
-              color: lime.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              icon,
-              color: lime,
-              size: 27,
+        Text(
+          '$name ($unit)',
+          style: const TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+      ],
+    );
+  }
+
+  Widget nutritionPage() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text(
+          'FUEL YOUR BODY.',
+          style: TextStyle(
+            color: ivory,
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 20),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Daily totals'),
+              Text('Calories: ${calories.toStringAsFixed(0)} kcal'),
+              Text('Protein: ${protein.toStringAsFixed(1)} g'),
+              Text('Carbs: ${carbs.toStringAsFixed(1)} g'),
+              Text('Fat: ${fat.toStringAsFixed(1)} g'),
+              Text('Fiber: ${fiber.toStringAsFixed(1)} g'),
+            ],
+          ),
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: addMeal,
+            icon: const Icon(Icons.add),
+            label: const Text('ADD MEAL'),
+          ),
+        ),
+        const SizedBox(height: 20),
+        heading('Today's meals'),
+        if (meals.isEmpty)
+          panel(
+            child: const Text(
+              'No meals added yet. Start tracking your nutrition.',
+              style: TextStyle(color: Colors.white70),
             ),
           ),
-          const SizedBox(width: 17),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ...meals.map(
+          (meal) => panel(
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 12,
+                const Icon(Icons.restaurant, color: gold),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        meal['name'] as String,
+                        style: const TextStyle(
+                          color: ivory,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '${meal['calories']} kcal  •  ${meal['protein']} g protein',
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.arrow_forward_ios,
-            color: lime,
-            size: 16,
+        ),
+      ],
+    );
+  }
+
+  Widget workoutPage() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text(
+          "TODAY'S WORKOUT",
+          style: TextStyle(
+            color: ivory,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          '$completedExercises of ${exercises.length} exercises completed',
+          style: const TextStyle(color: paleGold),
+        ),
+        const SizedBox(height: 20),
+        ...List.generate(exercises.length, (index) {
+          final exercise = exercises[index];
+
+          return panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        exercise['name'] as String,
+                        style: const TextStyle(
+                          color: ivory,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
+                    Checkbox(
+                      activeColor: gold,
+                      value: exercise['done'] as bool,
+                      onChanged: (value) {
+                        setState(() {
+                          exercise['done'] = value ?? false;
+                          completedExercises = exercises
+                              .where((e) => e['done'] == true)
+                              .length;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+                Text(
+                  '${exercise['sets']} sets  •  ${exercise['reps']} reps',
+                  style: const TextStyle(color: paleGold),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text(
+                      'Weight (kg): ',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          final w = exercise['weight'] as double;
+                          exercise['weight'] = (w - 2.5).clamp(0.0, 500.0);
+                        });
+                      },
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text(
+                      '${exercise['weight']}',
+                      style: const TextStyle(color: ivory),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          exercise['weight'] =
+                              (exercise['weight'] as double) + 2.5;
+                        });
+                      },
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+        panel(
+          child: const Text(
+            'Workout tracking is currently stored only while the app is open.',
+            style: TextStyle(color: Colors.white54, fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget progressPage() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text(
+          'YOUR EVOLUTION',
+          style: TextStyle(
+            color: ivory,
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 20),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Weight history'),
+              const Text(
+                'Example weight history (kg)',
+                style: TextStyle(color: Colors.white54, fontSize: 11),
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                height: 170,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: WeightChart(weightHistory),
+                ),
+              ),
+              const Text(
+                'Replace example values with your own measurements.',
+                style: TextStyle(color: Colors.white54, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Today's summary'),
+              Text('Calories: ${calories.toStringAsFixed(0)} kcal'),
+              Text('Protein: ${protein.toStringAsFixed(1)} g'),
+              Text('Water: ${water.toStringAsFixed(1)} L'),
+              Text('Exercises completed: $completedExercises'),
+            ],
+          ),
+        ),
+        panel(
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'BODY COMPOSITION',
+                style: TextStyle(
+                  color: gold,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'AI body-fat estimation will be added in a future update. It is not available in this prototype.',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget profilePage() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text(
+          'YOUR PROFILE',
+          style: TextStyle(
+            color: ivory,
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 20),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Personal details'),
+              TextField(
+                controller: TextEditingController(text: userName),
+                decoration: const InputDecoration(labelText: 'Your name'),
+                onChanged: (value) {
+                  userName = value;
+                },
+              ),
+              const SizedBox(height: 15),
+              const Text(
+                'More profile fields, including age, height, weight and activity level, will be added next.',
+                style: TextStyle(color: Colors.white54, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading('Fitness goal'),
+              DropdownButtonFormField<String>(
+                value: goal,
+                dropdownColor: charcoal,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'Cutting',
+                    child: Text('Cutting'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Bulking',
+                    child: Text('Bulking'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Lean Bulking',
+                    child: Text('Lean Bulking'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) updateGoal(value);
+                },
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Example calorie target: ${calorieTarget.toStringAsFixed(0)} kcal',
+                style: const TextStyle(color: ivory),
+              ),
+              Text(
+                'Example protein target: ${proteinTarget.toStringAsFixed(0)} g',
+                style: const TextStyle(color: ivory),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'These are demonstration values, not personalized nutrition recommendations.',
+                style: TextStyle(color: Colors.white54, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        panel(
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'NOVRA',
+                style: TextStyle(
+                  color: gold,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 5,
+                ),
+              ),
+              SizedBox(height: 5),
+              Text(
+                'EVOLVE EVERY DAY.',
+                style: TextStyle(
+                  color: paleGold,
+                  letterSpacing: 2,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      homePage(),
+      nutritionPage(),
+      workoutPage(),
+      progressPage(),
+      profilePage(),
+    ];
+
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 15),
-              const Text(
-                'NOVRA',
-                style: TextStyle(
-                  color: lime,
-                  fontSize: 29,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 6,
-                ),
-              ),
-              const SizedBox(height: 38),
-              const Text(
-                'YOUR JOURNEY',
-                style: TextStyle(
-                  color: Colors.white54,
-                  fontSize: 12,
-                  letterSpacing: 3,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Evolve every day.',
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Train with purpose. Build with discipline.',
-                style: TextStyle(
-                  color: Colors.white54,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 35),
-              dashboardCard(
-                Icons.fitness_center,
-                'Workout',
-                'Plan and track your training',
-              ),
-              const SizedBox(height: 15),
-              dashboardCard(
-                Icons.restaurant,
-                'Nutrition',
-                'Fuel your transformation',
-              ),
-              const SizedBox(height: 15),
-              dashboardCard(
-                Icons.insights,
-                'Progress',
-                'Track your fitness journey',
-              ),
-              const SizedBox(height: 15),
-              dashboardCard(
-                Icons.person_outline,
-                'Profile',
-                'Your personal space',
-              ),
-              const SizedBox(height: 45),
-              const Center(
-                child: Text(
-                  'TRAIN SMARTER. EAT BETTER. EVOLVE.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 9,
-                    letterSpacing: 2,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
+      appBar: AppBar(
+        title: const Text(
+          'NOVRA',
+          style: TextStyle(
+            color: gold,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 5,
           ),
         ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              setState(() {
+                calories = 0;
+                protein = 0;
+                carbs = 0;
+                fat = 0;
+                fiber = 0;
+                water = 0;
+                meals.clear();
+                for (final exercise in exercises) {
+                  exercise['done'] = false;
+                }
+                completedExercises = 0;
+              });
+            },
+            icon: const Icon(Icons.refresh, color: paleGold),
+            tooltip: 'Reset today',
+          ),
+        ],
+      ),
+      body: SafeArea(child: pages[selectedTab]),
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: charcoal,
+        indicatorColor: gold.withAlpha(45),
+        selectedIndex: selectedTab,
+        onDestinationSelected: (index) {
+          setState(() => selectedTab = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: gold),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.restaurant_outlined),
+            selectedIcon: Icon(Icons.restaurant, color: gold),
+            label: 'Nutrition',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.fitness_center_outlined),
+            selectedIcon: Icon(Icons.fitness_center, color: gold),
+            label: 'Workout',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights, color: gold),
+            label: 'Progress',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: gold),
+            label: 'Profile',
+          ),
+        ],
       ),
     );
   }
 }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+
+class WeightChart extends CustomPainter {
+  final List<double> values;
+
+  WeightChart(this.values);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+
+    final linePaint = Paint()
+      ..color = gold
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final dotPaint = Paint()
+      ..color = paleGold
+      ..style = PaintingStyle.fill;
+
+    final minValue = values.reduce((a, b) => a < b ? a : b) - 1;
+    final maxValue = values.reduce((a, b) => a > b ? a : b) + 1;
+    final range = maxValue - minValue;
+
+    final path = Path();
+
+    for (int i = 0; i < values.length; i++) {
+      final x = i * size.width / (values.length - 1);
+      final y = size.height -
+          ((values[i] - minValue) / range) * size.height;
+
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+
+      canvas.drawCircle(Offset(x, y), 4, dotPaint);
+    }
+
+    canvas.drawPath(path, linePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant WeightChart oldDelegate) {
+    return oldDelegate.values != values;
+  }
+}
+                                                                                                                          
