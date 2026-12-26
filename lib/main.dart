@@ -243,7 +243,11 @@ final targetWeightController = TextEditingController(text: '65');
     'Progress',
     'Profile',
   ];
+  final List<Map<String, dynamic>> savedFoods = [];
 
+  final Map<String, String> mealSearch = {};
+
+  bool showAllNutrients = false;
   void updateGoal(String value) {
   setState(() {
     goal = value;
@@ -321,7 +325,7 @@ void calculateNutritionTargets() {
 
   fiberTarget = (calorieTarget / 1000) * 14;
 }
-}
+
 void addMeal(String category, {Map<String, dynamic>? food}) {
   final nameController = TextEditingController(
     text: food?['name']?.toString() ?? '',
