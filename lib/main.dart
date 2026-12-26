@@ -1,5 +1,6 @@
                                                                                                                                                                                                                                                                                                                        
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const NovraApp());
@@ -248,6 +249,165 @@ final targetWeightController = TextEditingController(text: '65');
   final Map<String, String> mealSearch = {};
 
   bool showAllNutrients = false;
+  final Set<String> trackedFoodDates = {};
+
+@override
+void initState() {
+  super.initState();
+  _loadFoodLogDates();
+}
+
+String _dateKey(DateTime date) {
+  return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+}
+
+Future<void> _loadFoodLogDates() async {
+  final prefs = await SharedPreferences.getInstance();
+  final dates = prefs.getStringList('novra_food_log_dates') ?? [];
+
+  if (!mounted) return;
+
+  setState(() {
+    trackedFoodDates.addAll(dates);
+  });
+}
+
+Future<void> _markFoodLogged() async {
+  final today = _dateKey(DateTime.now());
+
+  trackedFoodDates.add(today);
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setStringList(
+    'novra_food_log_dates',
+    trackedFoodDates.toList(),
+  );
+
+  if (mounted) setState(() {});
+}
+
+int get _currentStreak {
+  final today = DateTime.now();
+
+  DateTime checkDate = trackedFoodDates.contains(_dateKey(today))
+      ? today
+      : today.subtract(const Duration(days: 1));
+
+  int streak = 0;
+
+  while (trackedFoodDates.contains(_dateKey(checkDate))) {
+    streak++;
+    checkDate = checkDate.subtract(const Duration(days: 1));
+  }
+
+  return streak;
+}
+
+Widget weeklyFoodTracker() {
+  final today = DateTime.now();
+
+  final monday = today.subtract(
+    Duration(days: today.weekday - 1),
+  );
+
+  const weekdays = [
+    'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN',
+  ];
+
+  return panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'WEEKLY FOOD TRACKER',
+                style: TextStyle(
+                  color: gold,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            const Icon(Icons.local_fire_department,
+                color: Colors.orangeAccent),
+            const SizedBox(width: 4),
+            Text(
+              '$_currentStreak day streak',
+              style: const TextStyle(
+                color: paleGold,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Log your food every day. Stay consistent.',
+          style: TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(7, (index) {
+            final date = monday.add(Duration(days: index));
+            final isToday =
+                _dateKey(date) == _dateKey(today);
+            final isLogged =
+                trackedFoodDates.contains(_dateKey(date));
+
+            final Color circleColor = isLogged
+                ? const Color(0xFF36C98F)
+                : isToday
+                    ? gold
+                    : Colors.white12;
+
+            return Column(
+              children: [
+                Text(
+                  weekdays[index],
+                  style: TextStyle(
+                    color: isToday ? gold : Colors.white54,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Container(
+                  width: 35,
+                  height: 35,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: circleColor,
+                    border: isToday && !isLogged
+                        ? Border.all(color: paleGold, width: 2)
+                        : null,
+                  ),
+                  child: Icon(
+                    isLogged ? Icons.check : Icons.circle_outlined,
+                    color: isLogged ? obsidian : Colors.white54,
+                    size: isLogged ? 19 : 15,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${date.day}',
+                  style: TextStyle(
+                    color: isToday ? paleGold : Colors.white54,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            );
+          }),
+        ),
+      ],
+    ),
+  );
+}
   void updateGoal(String value) {
   setState(() {
     goal = value;
