@@ -624,6 +624,7 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
                   });
 
                   Navigator.pop(dialogContext);
+                  _markFoodLogged();
                 },
                 child: const Text('ADD FOOD'),
               ),
