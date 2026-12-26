@@ -492,7 +492,7 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
   }
 
   final nameController = controllerFor('name');
-  final gramsController = TextEditingController();
+  final amountController = TextEditingController();
   final calorieController = controllerFor('calories');
   final proteinController = controllerFor('protein');
   final carbsController = controllerFor('carbs');
@@ -503,6 +503,7 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
   final sodiumController = controllerFor('sodium');
 
   bool saveForLater = false;
+  String unit = food?['unit']?.toString() ?? 'g'; // g, ml or piece
 
   showDialog(
     context: context,
@@ -524,14 +525,33 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _field(gramsController, 'Amount eaten (grams)'),
-                    const Align(
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'g', label: Text('Grams')),
+                        ButtonSegment(value: 'ml', label: Text('ml')),
+                        ButtonSegment(value: 'piece', label: Text('Number')),
+                      ],
+                      selected: {unit},
+                      onSelectionChanged: (selection) {
+                        updateDialog(() {
+                          unit = selection.first;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _field(
+                      amountController,
+                      unit == 'piece' ? 'Number eaten' : 'Amount eaten ($unit)',
+                    ),
+                    Align(
                       alignment: Alignment.centerLeft,
                       child: Padding(
-                        padding: EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 10),
                         child: Text(
-                          'Enter nutrition values per 100g',
-                          style: TextStyle(color: paleGold),
+                          unit == 'piece'
+                              ? 'Enter nutrition values for 1 piece'
+                              : 'Enter nutrition values per 100$unit',
+                          style: const TextStyle(color: paleGold),
                         ),
                       ),
                     ),
@@ -577,13 +597,13 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
               ElevatedButton(
                 onPressed: () {
                   final name = nameController.text.trim();
-                  final grams =
-                      double.tryParse(gramsController.text.trim()) ?? 0;
+                  final amount =
+                      double.tryParse(amountController.text.trim()) ?? 0;
 
-                  if (name.isEmpty || grams <= 0) {
+                  if (name.isEmpty || amount <= 0) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Enter a food name and grams.'),
+                        content: Text('Enter a food name and amount.'),
                       ),
                     );
                     return;
@@ -593,8 +613,8 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
                     return double.tryParse(controller.text.trim()) ?? 0;
                   }
 
-                  // Values per 100g (this is what gets saved)
-                  final per100 = <String, double>{
+                  // Values per 100g, per 100ml or per 1 piece
+                  final baseValues = <String, double>{
                     'calories': read(calorieController),
                     'protein': read(proteinController),
                     'carbs': read(carbsController),
@@ -605,14 +625,17 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
                     'sodium': read(sodiumController),
                   };
 
+                  final basis = unit == 'piece' ? 1 : 100;
+
                   setState(() {
                     // Values for the amount actually eaten
                     meals.add({
                       'name': name,
-                      'grams': grams,
+                      'amount': amount,
+                      'unit': unit,
                       'category': category,
-                      for (final entry in per100.entries)
-                        entry.key: entry.value * grams / 100,
+                      for (final entry in baseValues.entries)
+                        entry.key: entry.value * amount / basis,
                     });
 
                     if (saveForLater) {
@@ -621,7 +644,11 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
                             item['name'].toString().toLowerCase() ==
                             name.toLowerCase(),
                       );
-                      savedFoods.add({'name': name, ...per100});
+                      savedFoods.add({
+                        'name': name,
+                        'unit': unit,
+                        ...baseValues,
+                      });
                     }
 
                     _recalculateNutritionTotals();
@@ -639,6 +666,7 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
     },
   );
 }
+
 
 
 void _recalculateNutritionTotals() {
