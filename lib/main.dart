@@ -487,33 +487,20 @@ void calculateNutritionTargets() {
 }
 
 void addMeal(String category, {Map<String, dynamic>? food}) {
-  final nameController = TextEditingController(
-    text: food?['name']?.toString() ?? '',
-  );
-  final calorieController = TextEditingController(
-    text: food?['calories']?.toString() ?? '',
-  );
-  final proteinController = TextEditingController(
-    text: food?['protein']?.toString() ?? '',
-  );
-  final carbsController = TextEditingController(
-    text: food?['carbs']?.toString() ?? '',
-  );
-  final fatController = TextEditingController(
-    text: food?['fat']?.toString() ?? '',
-  );
-  final fiberController = TextEditingController(
-    text: food?['fiber']?.toString() ?? '',
-  );
-  final sugarController = TextEditingController(
-    text: food?['sugar']?.toString() ?? '',
-  );
-  final saturatedFatController = TextEditingController(
-    text: food?['saturatedFat']?.toString() ?? '',
-  );
-  final sodiumController = TextEditingController(
-    text: food?['sodium']?.toString() ?? '',
-  );
+  TextEditingController controllerFor(String key) {
+    return TextEditingController(text: food?[key]?.toString() ?? '');
+  }
+
+  final nameController = controllerFor('name');
+  final gramsController = TextEditingController();
+  final calorieController = controllerFor('calories');
+  final proteinController = controllerFor('protein');
+  final carbsController = controllerFor('carbs');
+  final fatController = controllerFor('fat');
+  final fiberController = controllerFor('fiber');
+  final sugarController = controllerFor('sugar');
+  final saturatedFatController = controllerFor('saturatedFat');
+  final sodiumController = controllerFor('sodium');
 
   bool saveForLater = false;
 
@@ -537,6 +524,17 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    _field(gramsController, 'Amount eaten (grams)'),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          'Enter nutrition values per 100g',
+                          style: TextStyle(color: paleGold),
+                        ),
+                      ),
+                    ),
                     _field(calorieController, 'Calories (kcal)'),
                     _field(proteinController, 'Protein (g)'),
                     _field(carbsController, 'Carbs (g)'),
@@ -579,45 +577,51 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
               ElevatedButton(
                 onPressed: () {
                   final name = nameController.text.trim();
+                  final grams =
+                      double.tryParse(gramsController.text.trim()) ?? 0;
 
-                  if (name.isEmpty) {
+                  if (name.isEmpty || grams <= 0) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Enter a food name first.'),
+                        content: Text('Enter a food name and grams.'),
                       ),
                     );
                     return;
                   }
 
-                  final newFood = <String, dynamic>{
-                    'name': name,
-                    'calories':
-                        double.tryParse(calorieController.text) ?? 0,
-                    'protein':
-                        double.tryParse(proteinController.text) ?? 0,
-                    'carbs': double.tryParse(carbsController.text) ?? 0,
-                    'fat': double.tryParse(fatController.text) ?? 0,
-                    'fiber': double.tryParse(fiberController.text) ?? 0,
-                    'sugar': double.tryParse(sugarController.text) ?? 0,
-                    'saturatedFat':
-                        double.tryParse(saturatedFatController.text) ?? 0,
-                    'sodium':
-                        double.tryParse(sodiumController.text) ?? 0,
+                  double read(TextEditingController controller) {
+                    return double.tryParse(controller.text.trim()) ?? 0;
+                  }
+
+                  // Values per 100g (this is what gets saved)
+                  final per100 = <String, double>{
+                    'calories': read(calorieController),
+                    'protein': read(proteinController),
+                    'carbs': read(carbsController),
+                    'fat': read(fatController),
+                    'fiber': read(fiberController),
+                    'sugar': read(sugarController),
+                    'saturatedFat': read(saturatedFatController),
+                    'sodium': read(sodiumController),
                   };
 
                   setState(() {
+                    // Values for the amount actually eaten
                     meals.add({
-                      ...newFood,
+                      'name': name,
+                      'grams': grams,
                       'category': category,
+                      for (final entry in per100.entries)
+                        entry.key: entry.value * grams / 100,
                     });
 
-                    if (saveForLater &&
-                        !savedFoods.any(
-                          (item) =>
-                              item['name'].toString().toLowerCase() ==
-                              name.toLowerCase(),
-                        )) {
-                      savedFoods.add(newFood);
+                    if (saveForLater) {
+                      savedFoods.removeWhere(
+                        (item) =>
+                            item['name'].toString().toLowerCase() ==
+                            name.toLowerCase(),
+                      );
+                      savedFoods.add({'name': name, ...per100});
                     }
 
                     _recalculateNutritionTotals();
@@ -635,6 +639,7 @@ void addMeal(String category, {Map<String, dynamic>? food}) {
     },
   );
 }
+
 
 void _recalculateNutritionTotals() {
   calories = 0;
