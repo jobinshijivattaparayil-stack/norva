@@ -812,101 +812,106 @@ void _recalculateNutritionTotals() {
     );
   }
 
-  Widget homePage() {
-    return ListView(
-      padding: const EdgeInsets.all(20),
+ Widget homePage() {
+  final hour = DateTime.now().hour;
+  final greeting = hour < 12
+      ? 'Good Morning!'
+      : hour < 17
+          ? 'Good Afternoon!'
+          : 'Good Evening!';
+  final waterProgress = (water / 2.5).clamp(0.0, 1.0).toDouble();
+
+  return Container(
+    color: Colors.black,
+    child: ListView(
+      padding: const EdgeInsets.all(12),
       children: [
-        const Text(
-          'WELCOME BACK,',
-          style: TextStyle(
-            color: paleGold,
-            letterSpacing: 2,
-            fontSize: 11,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          userName.toUpperCase(),
-          style: const TextStyle(
-            color: ivory,
-            fontSize: 29,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'EVOLVE EVERY DAY.',
-          style: TextStyle(color: gold, letterSpacing: 3, fontSize: 10),
-        ),
-        const SizedBox(height: 25),
-        panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        // Hero
+        SizedBox(
+          height: 150,
+          child: Stack(
             children: [
-              heading('Daily nutrition'),
-              Row(
-                children: [
-                  metric('CALORIES', calories, calorieTarget, 'kcal'),
-                  const SizedBox(width: 12),
-                  metric('PROTEIN', protein, proteinTarget, 'g'),
-                ],
+              Positioned.fill(
+                child: photo('assets/hero.jpg', double.infinity),
               ),
-            ],
-          ),
-        ),
-        panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              heading('Other nutrients'),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  nutrient('Fiber', fiber, 'g'),
-                  nutrient('Carbs', carbs, 'g'),
-                  nutrient('Fat', fat, 'g'),
-                ],
-              ),
-            ],
-          ),
-        ),
-        panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              heading('Water intake'),
-              Text(
-                '${water.toStringAsFixed(1)} L',
-                style: const TextStyle(
-                  color: ivory,
-                  fontSize: 27,
-                  fontWeight: FontWeight.bold,
+              Padding(
+                padding: const EdgeInsets.only(left: 6, top: 45),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(greeting,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    const Text('Keep going towards\nyour goals 💪',
+                        style: TextStyle(color: Colors.white70, fontSize: 16)),
+                  ],
                 ),
               ),
-              const Text(
-                'Daily goal: 2.5 L (example)',
-                style: TextStyle(color: Colors.white54, fontSize: 11),
+            ],
+          ),
+        ),
+
+        // Stay consistent
+        glowCard(
+          gold,
+          child: const Row(
+            children: [
+              Text('🏆', style: TextStyle(fontSize: 36)),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Stay Consistent!',
+                        style: TextStyle(color: Colors.white, fontSize: 16)),
+                    Text("You're doing great. Keep going!",
+                        style:
+                            TextStyle(color: Colors.white60, fontSize: 11)),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
+              Icon(Icons.chevron_right, color: Colors.white),
+            ],
+          ),
+        ),
+
+        // Daily nutrition
+        glowCard(
+          Colors.redAccent,
+          image: 'assets/body.jpg',
+          imageWidth: 160,
+          imageAlign: Alignment.center,
+          imageOpacity: 0.35,
+          child: Column(
+            children: [
+              cardTitle(Icons.restaurant, 'Daily Nutrition',
+                  trailing: pill('Today ⌄')),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        setState(() {
-                          water = (water - 0.25).clamp(0.0, 20.0).toDouble();
-                        });
-                      },
-                      child: const Text('- 250 ml'),
+                    child: designRing(
+                      'Calories',
+                      calories,
+                      calorieTarget,
+                      'kcal',
+                      Colors.redAccent,
+                      const Icon(Icons.local_fire_department,
+                          color: Colors.redAccent, size: 34),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  Container(width: 1, height: 100, color: Colors.white24),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        setState(() => water += 0.25);
-                      },
-                      child: const Text('+ 250 ml'),
+                    child: designRing(
+                      'Protein',
+                      protein,
+                      proteinTarget,
+                      'g',
+                      Colors.lightGreenAccent,
+                      const Text('💪', style: TextStyle(fontSize: 28)),
                     ),
                   ),
                 ],
@@ -914,33 +919,290 @@ void _recalculateNutritionTotals() {
             ],
           ),
         ),
-        panel(
+
+        // Other nutrients
+        glowCard(
+          gold,
+          image: 'assets/food.jpg',
+          imageWidth: 130,
+          onTap: () => setState(() => selectedTab = 1),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              heading('Workout overview'),
-              Text(
-                '$completedExercises / ${exercises.length} exercises completed',
-                style: const TextStyle(color: ivory, fontSize: 16),
+              cardTitle(Icons.scatter_plot, 'Other Nutrients',
+                  trailing:
+                      const Icon(Icons.chevron_right, color: Colors.white)),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(right: 100),
+                child: Row(
+                children: [
+                  Expanded(child: designNutrient('🍃', fiber, 'Fiber')),
+                  Container(width: 1, height: 60, color: Colors.white24),
+                  Expanded(child: designNutrient('🌾', carbs, 'Carbs')),
+                  Container(width: 1, height: 60, color: Colors.white24),
+                  Expanded(child: designNutrient('💧', fat, 'Fat')),
+                ],
+                ),
               ),
-              const SizedBox(height: 12),
-              LinearProgressIndicator(
-                value: exercises.isEmpty
-                    ? 0
-                    : completedExercises / exercises.length,
-                color: gold,
-                backgroundColor: Colors.white12,
+            ],
+          ),
+        ),
+
+        // Water intake
+        glowCard(
+          Colors.blueGrey,
+          child: Column(
+            children: [
+              cardTitle(Icons.water_drop, 'Water Intake',
+                  trailing: GestureDetector(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Sip water through the day.'),
+                        ),
+                      );
+                    },
+                    child: pill('ⓘ Tips'),
+                  )),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  photo('assets/glass.jpg', 75),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text('${water.toStringAsFixed(2)} L',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold)),
+                        const Text('Daily goal: 2.5 L',
+                            style: TextStyle(
+                                color: Colors.white70, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      waterButton('+ 250 ml', 0.25),
+                      waterButton('- 250 ml', -0.25),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'Consistency creates progress.',
-                style: TextStyle(color: paleGold),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: waterProgress,
+                      minHeight: 7,
+                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.lightBlueAccent,
+                      backgroundColor: Colors.white24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('${(waterProgress * 100).round()}%',
+                      style: const TextStyle(color: Colors.white)),
+                ],
               ),
+            ],
+          ),
+        ),
+
+        // Workout overview
+        glowCard(
+          gold,
+          image: 'assets/weights.jpg',
+          imageWidth: 150,
+          onTap: () => setState(() => selectedTab = 2),
+          child: const Row(
+            children: [
+              Icon(Icons.fitness_center, color: Colors.white, size: 30),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Workout Overview',
+                        style: TextStyle(color: Colors.white, fontSize: 16)),
+                    Text('Track your workouts & progress',
+                        style:
+                            TextStyle(color: Colors.white60, fontSize: 11)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: Colors.white),
             ],
           ),
         ),
       ],
-    );
+    ),
+  );
+}
+
+// Shows a picture if it exists, otherwise empty space
+Widget photo(String path, double width) {
+  return Image.asset(
+    path,
+    width: width,
+    fit: BoxFit.cover,
+    errorBuilder: (_, __, ___) => SizedBox(width: width),
+  );
+}
+
+Widget glowCard(Color glow,
+    {required Widget child,
+    String? image,
+    double imageWidth = 130,
+    Alignment imageAlign = Alignment.centerRight,
+    double imageOpacity = 1,
+    VoidCallback? onTap}) {
+  return GestureDetector(
+    onTap: onTap,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(1.5),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Colors.white38, Colors.white10, glow],
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(21),
+        child: Container(
+          color: const Color(0xFF101012),
+          child: Stack(
+            children: [
+              if (image != null)
+                Positioned.fill(
+                  child: Align(
+                    alignment: imageAlign,
+                    child: Opacity(
+                      opacity: imageOpacity,
+                      child: photo(image, imageWidth),
+                    ),
+                  ),
+                ),
+              Padding(padding: const EdgeInsets.all(14), child: child),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget cardTitle(IconData icon, String title, {required Widget trailing}) {
+  return Row(
+    children: [
+      Icon(icon, color: Colors.white),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(title,
+            style: const TextStyle(color: Colors.white, fontSize: 17)),
+      ),
+      trailing,
+    ],
+  );
+}
+
+Widget pill(String text) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      border: Border.all(color: Colors.white30),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child:
+        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
+  );
+}
+
+Widget designRing(String title, double value, double target, String unit,
+    Color color, Widget icon) {
+  final progress =
+      target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0).toDouble();
+
+  return Column(
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 80,
+            height: 80,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 6,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.25),
+                ),
+                Center(child: icon),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(
+              children: [
+                FittedBox(
+                  child: Text(value.toStringAsFixed(0),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold)),
+                ),
+                FittedBox(
+                  child: Text('/ ${target.toStringAsFixed(0)} $unit',
+                      style: const TextStyle(
+                          color: Colors.white70, fontSize: 12)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(title, style: const TextStyle(color: Colors.white)),
+    ],
+  );
+}
+
+Widget designNutrient(String emoji, double value, String name) {
+  return Column(
+    children: [
+      Text(emoji, style: const TextStyle(fontSize: 24)),
+      Text('${value.toStringAsFixed(0)} g',
+          style: const TextStyle(color: Colors.white, fontSize: 18)),
+      Text(name, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+    ],
+  );
+}
+
+Widget waterButton(String label, double change) {
+  return OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(
+      foregroundColor: Colors.white,
+      side: const BorderSide(color: Colors.lightBlueAccent),
+    ),
+    onPressed: () {
+      setState(() {
+        water = (water + change).clamp(0.0, 100.0).toDouble();
+      });
+    },
+    icon: const Icon(Icons.local_drink, size: 18),
+    label: Text(label),
+  );
+}
+ 
   }
 
   Widget nutrient(String name, double value, String unit) {
@@ -1752,207 +2014,409 @@ Widget mealSection(
     );
   }
 
-  Widget profilePage() {
-  return ListView(
-    padding: const EdgeInsets.all(20),
-    children: [
-      const Text(
-        'YOUR PROFILE',
-        style: TextStyle(
-          color: ivory,
-          fontSize: 25,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      const SizedBox(height: 20),
+static const Color platinum = Color(0xFFD9DDE3);
 
-      panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            heading('Personal information'),
+Widget profilePage() {
+  final goalText = goal == 'Cutting'
+      ? 'Reduce body fat while maintaining muscle.'
+      : goal == 'Bulking'
+          ? 'Build size and strength with extra calories.'
+          : 'Build muscle with a small calorie surplus.';
 
-            TextField(
-              controller: TextEditingController(text: userName),
-              decoration: const InputDecoration(labelText: 'Your name'),
-              onChanged: (value) => userName = value,
-            ),
-
-            const SizedBox(height: 15),
-
-            _field(ageController, 'Age (years)'),
-            _field(heightController, 'Height (cm)'),
-            _field(currentWeightController, 'Current weight (kg)'),
-            _field(targetWeightController, 'Target weight (kg)'),
-
-            const SizedBox(height: 10),
-
-            const Text('Sex',
-                style: TextStyle(color: paleGold)),
-
-            DropdownButtonFormField<String>(
-              value: sex,
-              dropdownColor: charcoal,
-              items: const [
-                DropdownMenuItem(
-                  value: 'Male',
-                  child: Text('Male'),
+  return Theme(
+    data: Theme.of(context).copyWith(
+      colorScheme: Theme.of(context).colorScheme.copyWith(primary: platinum),
+    ),
+    child: Container(
+      color: Colors.black,
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          // Header
+          SizedBox(
+            height: 140,
+            child: Stack(
+              children: [
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: profilePhoto('assets/profile_hero.jpg', 200),
                 ),
-                DropdownMenuItem(
-                  value: 'Female',
-                  child: Text('Female'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    sex = value;
-                    calculateNutritionTargets();
-                  });
-                }
-              },
-            ),
-
-            const SizedBox(height: 18),
-
-            const Text('Activity level',
-                style: TextStyle(color: paleGold)),
-
-            DropdownButtonFormField<String>(
-              value: activityLevel,
-              dropdownColor: charcoal,
-              items: const [
-                DropdownMenuItem(
-                  value: 'Sedentary',
-                  child: Text('Sedentary'),
-                ),
-                DropdownMenuItem(
-                  value: 'Lightly active',
-                  child: Text('Lightly active'),
-                ),
-                DropdownMenuItem(
-                  value: 'Moderately active',
-                  child: Text('Moderately active'),
-                ),
-                DropdownMenuItem(
-                  value: 'Very active',
-                  child: Text('Very active'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    activityLevel = value;
-                    calculateNutritionTargets();
-                  });
-                }
-              },
-            ),
-          ],
-        ),
-      ),
-
-      panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            heading('Fitness goal'),
-
-            DropdownButtonFormField<String>(
-              value: goal,
-              dropdownColor: charcoal,
-              items: const [
-                DropdownMenuItem(
-                  value: 'Cutting',
-                  child: Text('Cutting'),
-                ),
-                DropdownMenuItem(
-                  value: 'Bulking',
-                  child: Text('Bulking'),
-                ),
-                DropdownMenuItem(
-                  value: 'Lean Bulking',
-                  child: Text('Lean Bulking'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) updateGoal(value);
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text(
-              'YOUR DAILY NUTRITION TARGETS',
-              style: TextStyle(
-                color: gold,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            Text('Calories: ${calorieTarget.toStringAsFixed(0)} kcal'),
-            Text('Protein: ${proteinTarget.toStringAsFixed(1)} g'),
-            Text('Carbohydrates: ${carbTarget.toStringAsFixed(1)} g'),
-            Text('Fat: ${fatTarget.toStringAsFixed(1)} g'),
-            Text('Fiber: ${fiberTarget.toStringAsFixed(1)} g'),
-
-            const SizedBox(height: 20),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  final a = int.tryParse(ageController.text);
-                  final h = double.tryParse(heightController.text);
-                  final w = double.tryParse(currentWeightController.text);
-                  final t = double.tryParse(targetWeightController.text);
-
-                  if (a == null || h == null || w == null ||
-                      t == null || a < 18 || h <= 0 || w <= 0 || t <= 0) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Enter valid adult profile details.',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-
-                  setState(() {
-                    calculateNutritionTargets();
-                  });
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Nutrition targets updated!'),
+                Container(
+                  margin: const EdgeInsets.only(top: 35),
+                  padding: const EdgeInsets.only(left: 12),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      left: BorderSide(color: platinum, width: 4),
                     ),
-                  );
-                },
-                child: const Text('SAVE PROFILE & CALCULATE'),
-              ),
+                  ),
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Your Profile',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold)),
+                      Text('Manage your personal details\nand fitness goals',
+                          style:
+                              TextStyle(color: Colors.white70, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ],
             ),
+          ),
 
-            const SizedBox(height: 10),
-
-            const Text(
-              'Targets are estimates based on a standard energy equation. '
-              'They are not medical prescriptions. This calculator is intended '
-              'for adults and is not suitable for pregnancy or certain medical conditions.',
-              style: TextStyle(
-                color: Colors.white54,
-                fontSize: 10,
-              ),
+          // Name
+          platinumCard(
+            child: Row(
+              children: [
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: platinum, width: 2),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Icon(Icons.person, color: platinum, size: 44),
+                      ClipOval(
+                        child: profilePhoto('assets/avatar.jpg', 80),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextFormField(
+                        initialValue: userName,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold),
+                        decoration: const InputDecoration(
+                          labelText: 'Your name',
+                          suffixIcon: Icon(Icons.edit, color: platinum),
+                        ),
+                        onChanged: (value) => userName = value,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text('Building a stronger you 💪',
+                          style: TextStyle(color: Colors.white70)),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+
+          // Personal details
+          platinumCard(
+            child: Column(
+              children: [
+                profileTitle(Icons.person, 'Personal Details'),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    detailTile(Icons.calendar_month, 'Age (years)',
+                        ageController),
+                    const SizedBox(width: 8),
+                    detailTile(Icons.height, 'Height (cm)', heightController),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    detailTile(Icons.monitor_weight, 'Weight (kg)',
+                        currentWeightController),
+                    const SizedBox(width: 8),
+                    detailTile(Icons.track_changes, 'Target (kg)',
+                        targetWeightController),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Sex and activity
+          Row(
+            children: [
+              Expanded(
+                child: choiceCard(
+                  'Sex',
+                  sex,
+                  ['Male', 'Female'],
+                  (value) {
+                    setState(() {
+                      sex = value;
+                      calculateNutritionTargets();
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: choiceCard(
+                  'Activity Level',
+                  activityLevel,
+                  [
+                    'Sedentary',
+                    'Lightly active',
+                    'Moderately active',
+                    'Very active',
+                  ],
+                  (value) {
+                    setState(() {
+                      activityLevel = value;
+                      calculateNutritionTargets();
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // Fitness goal
+          platinumCard(
+            child: Column(
+              children: [
+                profileTitle(Icons.track_changes, 'Fitness Goal'),
+                Row(
+                  children: [
+                    profilePhoto('assets/goal.jpg', 80),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DropdownButton<String>(
+                            value: goal,
+                            isExpanded: true,
+                            underline: const SizedBox(),
+                            dropdownColor: charcoal,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold),
+                            items: ['Cutting', 'Bulking', 'Lean Bulking']
+                                .map((item) => DropdownMenuItem(
+                                    value: item, child: Text(item)))
+                                .toList(),
+                            onChanged: (value) {
+                              if (value != null) updateGoal(value);
+                            },
+                          ),
+                          Text(goalText,
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Targets
+          platinumCard(
+            child: Column(
+              children: [
+                profileTitle(Icons.restaurant, 'Daily Nutrition Targets'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    targetArc(Icons.local_fire_department, Colors.redAccent,
+                        '${calorieTarget.toStringAsFixed(0)} kcal', 'Calories'),
+                    targetArc(Icons.fitness_center, Colors.lightGreen,
+                        '${proteinTarget.toStringAsFixed(0)} g', 'Protein'),
+                    targetArc(Icons.grass, Colors.lightBlue,
+                        '${carbTarget.toStringAsFixed(0)} g', 'Carbs'),
+                    targetArc(Icons.water_drop, Colors.amber,
+                        '${fatTarget.toStringAsFixed(0)} g', 'Fat'),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('Fiber: ${fiberTarget.toStringAsFixed(1)} g',
+                    style: const TextStyle(color: Colors.white70)),
+              ],
+            ),
+          ),
+
+          // Save button
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: platinum,
+              foregroundColor: Colors.black,
+              minimumSize: const Size.fromHeight(54),
+            ),
+            icon: const Icon(Icons.calculate),
+            label: const Text('Save & Calculate',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            onPressed: () {
+              final a = int.tryParse(ageController.text);
+              final h = double.tryParse(heightController.text);
+              final w = double.tryParse(currentWeightController.text);
+              final t = double.tryParse(targetWeightController.text);
+
+              if (a == null ||
+                  h == null ||
+                  w == null ||
+                  t == null ||
+                  a < 18 ||
+                  h <= 0 ||
+                  w <= 0 ||
+                  t <= 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter valid adult profile details.'),
+                  ),
+                );
+                return;
+              }
+
+              setState(() {
+                calculateNutritionTargets();
+              });
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Nutrition targets updated!')),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Targets are estimates based on a standard energy equation. '
+            'They are not medical prescriptions. This calculator is intended '
+            'for adults and is not suitable for pregnancy or certain medical '
+            'conditions.',
+            style: TextStyle(color: Colors.white54, fontSize: 10),
+          ),
+        ],
       ),
+    ),
+  );
+}
+
+Widget profilePhoto(String path, double width) {
+  return Image.asset(
+    path,
+    width: width,
+    fit: BoxFit.cover,
+    errorBuilder: (_, __, ___) => SizedBox(width: width),
+  );
+}
+
+Widget platinumCard({required Widget child}) {
+  return Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF101012),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: platinum.withValues(alpha: 0.5)),
+      boxShadow: [
+        BoxShadow(color: platinum.withValues(alpha: 0.15), blurRadius: 10),
+      ],
+    ),
+    child: child,
+  );
+}
+
+Widget profileTitle(IconData icon, String title) {
+  return Row(
+    children: [
+      Icon(icon, color: platinum),
+      const SizedBox(width: 10),
+      Text(title,
+          style: const TextStyle(
+              color: platinum, fontSize: 16, fontWeight: FontWeight.bold)),
     ],
   );
 }
+
+Widget detailTile(
+    IconData icon, String label, TextEditingController controller) {
+  return Expanded(
+    child: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(color: Colors.white, fontSize: 18),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: platinum, size: 20),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+  );
+}
+
+Widget choiceCard(String title, String current, List<String> options,
+    void Function(String) onPick) {
+  return platinumCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title,
+            style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        DropdownButton<String>(
+          value: current,
+          isExpanded: true,
+          underline: const SizedBox(),
+          dropdownColor: charcoal,
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          items: options
+              .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+              .toList(),
+          onChanged: (value) {
+            if (value != null) onPick(value);
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+Widget targetArc(IconData icon, Color color, String value, String label) {
+  return Expanded(
+    child: Column(
+      children: [
+        ClipRect(
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 0.55,
+            child: SizedBox(
+              width: 62,
+              height: 62,
+              child: CircularProgressIndicator(
+                value: 1,
+                strokeWidth: 6,
+                color: color,
+              ),
+            ),
+          ),
+        ),
+        Icon(icon, color: color, size: 22),
+        FittedBox(
+          child: Text(value,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.bold)),
+        ),
+        Text(label,
+            style: const TextStyle(color: Colors.white70, fontSize: 11)),
+      ],
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
