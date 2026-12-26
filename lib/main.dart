@@ -929,7 +929,7 @@ void _recalculateNutritionTotals() {
       ),
       const SizedBox(height: 22),
 
-      // CALORIE AND PROTEIN OVERVIEW
+// CALORIE AND PROTEIN OVERVIEW
       panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -961,6 +961,11 @@ void _recalculateNutritionTotals() {
               ],
             ),
             const SizedBox(height: 15),
+
+            // SEVEN DAY FOOD TRACKER
+weeklyFoodTracker(),
+
+const SizedBox(height: 22),
 
             // CARBS, FAT AND FIBER
             Row(
