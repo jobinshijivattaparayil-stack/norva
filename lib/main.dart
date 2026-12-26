@@ -1,4 +1,4 @@
-                                                                                                                                                                                                                                                                                                                       
+import 'dart:convert';                                                                                                                                                                                                                                                                                                                     
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -255,6 +255,25 @@ final targetWeightController = TextEditingController(text: '65');
 void initState() {
   super.initState();
   _loadFoodLogDates();
+  _loadSavedFoods();
+  _loadMeals();
+}
+
+Future<void> _loadSavedFoods() async {
+  final prefs = await SharedPreferences.getInstance();
+  final text = prefs.getString('novra_saved_foods');
+  if (text == null || !mounted) return;
+
+  setState(() {
+    for (final item in jsonDecode(text) as List) {
+      savedFoods.add(Map<String, dynamic>.from(item as Map));
+    }
+  });
+}
+
+Future<void> _saveFoods() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('novra_saved_foods', jsonEncode(savedFoods));
 }
 
 String _dateKey(DateTime date) {
@@ -271,7 +290,25 @@ Future<void> _loadFoodLogDates() async {
     trackedFoodDates.addAll(dates);
   });
 }
+String get _mealsKey => 'novra_meals_${_dateKey(DateTime.now())}';
 
+Future<void> _loadMeals() async {
+  final prefs = await SharedPreferences.getInstance();
+  final text = prefs.getString(_mealsKey);
+  if (text == null || !mounted) return;
+
+  setState(() {
+    for (final item in jsonDecode(text) as List) {
+      meals.add(Map<String, dynamic>.from(item as Map));
+    }
+    _recalculateNutritionTotals();
+  });
+}
+
+Future<void> _saveMeals() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(_mealsKey, jsonEncode(meals));
+}
 Future<void> _markFoodLogged() async {
   final today = _dateKey(DateTime.now());
 
