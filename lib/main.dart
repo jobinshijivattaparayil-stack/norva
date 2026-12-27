@@ -3085,7 +3085,7 @@ Widget targetArc(IconData icon, Color color, String value, String label, String 
           const SizedBox(height: 3),
           FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown,
             child: Text(value, style: TextStyle(color: ivory, fontSize: 18, fontWeight: FontWeight.w900))),
-          Text(unit, style: TextStyle(color: muted, fontSize: 10)),
+          Text(unit, style: TextStyle(color:Colors.white54 , fontSize: 10)),
         ])),
       ]),
     ),
