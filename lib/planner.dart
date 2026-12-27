@@ -1,8 +1,26 @@
+ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _gold = Color(0xFFC5A15B);
-const _card = Color(0xFF151518);
+const _factors = {
+  'Sedentary': 1.2,
+  'Lightly active': 1.375,
+  'Moderately active': 1.55,
+  'Very active': 1.725,
+};
+const _refs = [
+  'Mifflin et al., 1990, Am J Clin Nutr: BMR equation.',
+  'Thomas, Erdman and Burke, 2016, J Acad Nutr Diet: athlete energy and protein.',
+  'Jäger et al., 2017, J Int Soc Sports Nutr: protein and meal spread.',
+  'Morton et al., 2018, Br J Sports Med: protein and muscle gain.',
+  'Helms, Aragon and Fitschen, 2014, J Int Soc Sports Nutr: cutting.',
+  'Iraki et al., 2019, Sports: bulking surplus and gain rates.',
+  'Hall, 2008, Int J Obes: limits of the 7,700 kcal per kg rule.',
+  'Institute of Medicine, 2005: fibre 14 g per 1,000 kcal.',
+  'Kreider et al., 2017, J Int Soc Sports Nutr: creatine.',
+];
 
 class PlanScreen extends StatefulWidget {
   const PlanScreen({
@@ -14,277 +32,391 @@ class PlanScreen extends StatefulWidget {
     required this.activity,
     required this.eatenCalories,
     required this.eatenProtein,
-    this.initialGoal = 'Cut',
+    required this.onUse,
   });
 
   final int age;
   final double height, weight, eatenCalories, eatenProtein;
   final bool male;
   final String activity;
-  final String initialGoal;
+  final void Function(Map<String, double>) onUse;
 
   @override
   State<PlanScreen> createState() => _PlanScreenState();
 }
 
 class _PlanScreenState extends State<PlanScreen> {
-  late String goal;
-
-  @override
-  void initState() {
-    super.initState();
-    goal = ['Cut', 'Lean bulk', 'Bulk', 'Maintain'].contains(widget.initialGoal) ? widget.initialGoal : 'Cut';
-  }
-  bool caution = false;
-  String? error;
-  Map<String, double>? result;
-  List<String> notes = [], steps = [];
-
+  String goal = 'Cut', experience = 'Intermediate';
+  int meals = 4, days = 4;
+  bool bigger = false, pregnant = false, disorder = false, medical = false;
+  bool show = false;
+  DateTime? date;
   final bodyFat = TextEditingController();
   final target = TextEditingController();
-  final weeks = TextEditingController();
-  final targetWeight = TextEditingController();
   final neck = TextEditingController();
   final waist = TextEditingController();
   final hip = TextEditingController();
 
+  @override
+  void initState() {
+    super.initState();
+    restore();
+  }
+
+  Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final text = prefs.getString('novra_plan_v2');
+    if (text == null || !mounted) return;
+    final d = jsonDecode(text) as Map<String, dynamic>;
+    setState(() {
+      goal = d['goal'] as String;
+      experience = d['experience'] as String;
+      meals = d['meals'] as int;
+      days = d['days'] as int;
+      bigger = d['bigger'] as bool;
+      pregnant = d['pregnant'] as bool;
+      disorder = d['disorder'] as bool;
+      medical = d['medical'] as bool;
+      show = d['show'] as bool;
+      date = DateTime.tryParse(d['date'] as String);
+      bodyFat.text = d['bodyFat'] as String;
+      target.text = d['target'] as String;
+    });
+  }
+
+  Future<void> save() async {
+    final data = jsonEncode({
+      'goal': goal,
+      'experience': experience,
+      'meals': meals,
+      'days': days,
+      'bigger': bigger,
+      'pregnant': pregnant,
+      'disorder': disorder,
+      'medical': medical,
+      'show': show,
+      'date': date?.toIso8601String() ?? '',
+      'bodyFat': bodyFat.text,
+      'target': target.text,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('novra_plan_v2', data);
+  }
+
+  void change(VoidCallback update) {
+    setState(update);
+    save();
+  }
+
   double? read(TextEditingController c) => double.tryParse(c.text.trim());
   String f(double v, [int d = 0]) => v.toStringAsFixed(d);
 
-  // US Navy tape method (measurements in cm)
+  // US Navy tape method (cm)
   void tape() {
-    final n = read(neck), w = read(waist), h = read(hip);
-    final male = widget.male;
-    final girth = n == null || w == null || (!male && h == null)
-        ? 0.0
-        : (w + (male ? 0 : h!) - n);
-    if (girth <= 0 || widget.height <= 0) {
-      setState(() => error = 'Check your tape measurements.');
-      return;
-    }
-    double log10(double v) => log(v) / ln10;
-    final a = log10(girth / 2.54), b = log10(widget.height / 2.54);
-    final value = male
+    final n = read(neck), w = read(waist), h = widget.male ? 0.0 : read(hip);
+    if (n == null || w == null || h == null || w + h <= n) return;
+    final a = log((w + h - n) / 2.54) / ln10;
+    final b = log(widget.height / 2.54) / ln10;
+    final value = widget.male
         ? 86.010 * a - 70.041 * b + 36.76
         : 163.205 * a - 97.684 * b - 78.387;
-    setState(() {
-      error = null;
-      bodyFat.text = f(value, 1);
-    });
+    change(() => bodyFat.text = f(value, 1));
   }
 
-  void calculate() {
-    final male = widget.male, w = widget.weight;
-    final bf = read(bodyFat), goalBf = read(target), time = read(weeks);
-    final goalKg = read(targetWeight);
-    String? problem;
-    if (widget.age < 18) problem = 'This planner is for adults only.';
-    if (caution) {
-      problem = 'Please plan with a doctor or dietitian instead.';
-    }
-    if (bf != null && (bf < 3 || bf > 60)) problem = 'Check body fat %.';
-    if (goalKg != null && (goalKg < 25 || goalKg > 350)) problem = 'Check target weight (25–350 kg).';
-    if (time != null && time <= 0) problem = 'Weeks must be greater than zero.';
-    if (goal == 'Cut' && goalBf != null) {
-      if (goalBf < (male ? 8 : 16)) {
-        problem = 'Target is too low. Minimum here is ${male ? 8 : 16}%.';
-      } else if (bf != null && goalBf >= bf) {
-        problem = 'Target must be below your current body fat.';
-      }
-    }
-    if (problem != null) {
-      setState(() {
-        error = problem;
-        result = null;
-      });
-      return;
-    }
-
-    final bmr = 10 * w + 6.25 * widget.height - 5 * widget.age +
-        (male ? 5 : -161);
-    final factor = {
-          'Sedentary': 1.2,
-          'Lightly active': 1.375,
-          'Very active': 1.725,
-        }[widget.activity] ??
-        1.55;
-    final tdee = bmr * factor;
-    // Use practical bodybuilding ranges rather than pretending one exact
-    // calorie or protein number is correct for every person.
-    final calorieBand = {
-      'Cut': (-0.20, -0.10),       // 10–20% below maintenance
-      'Lean bulk': (0.05, 0.08),  // 5–8% above maintenance
-      'Bulk': (0.08, 0.15),      // 8–15% above maintenance
-      'Maintain': (-0.05, 0.05), // around maintenance
-    }[goal] ?? (0.0, 0.0);
-    final floor = male ? 1500.0 : 1200.0;
-    final caloriesMin = max(tdee * (1 + calorieBand.$1), floor);
-    final caloriesMax = max(tdee * (1 + calorieBand.$2), floor);
-    final calories = (caloriesMin + caloriesMax) / 2;
-
-    final proteinBand = {
-      'Cut': (1.8, 2.4),
-      'Lean bulk': (1.6, 2.2),
-      'Bulk': (1.6, 2.2),
-      'Maintain': (1.6, 2.0),
-    }[goal] ?? (1.6, 2.2);
-    final proteinMin = w * proteinBand.$1;
-    final proteinMax = w * proteinBand.$2;
-    final protein = (proteinMin + proteinMax) / 2;
-
-    final fat = max(0.8 * w, 0.25 * calories / 9);
-    final carbs = max(0.0, (calories - protein * 4 - fat * 9) / 4);
-    final weekly = (calories - tdee) * 7 / 7700;
-
-    notes = [];
-    steps = [
-      'BMR (Mifflin-St Jeor) = 10×${f(w, 1)} + 6.25×${f(widget.height)} '
-          '− 5×${widget.age} ${male ? '+ 5' : '− 161'} = ${f(bmr)} kcal',
-      'TDEE = BMR × $factor = ${f(tdee)} kcal',
-      'Calorie range for $goal = ${f(calorieBand.$1 * 100)}% to '
-          '${f(calorieBand.$2 * 100)}% of maintenance, with a screening '
-          'floor of ${f(floor)} kcal = ${f(caloriesMin)}–${f(caloriesMax)} kcal',
-      'Protein range = ${f(proteinBand.$1, 1)}–${f(proteinBand.$2, 1)} g/kg '
-          '× ${f(w, 1)} kg = ${f(proteinMin)}–${f(proteinMax)} g/day',
-      'Fat = the higher of 0.8 g/kg or 25% of midpoint calories = ${f(fat)} g',
-      'Carbs = remaining midpoint calories after protein and fat = ${f(carbs)} g',
-      'Weekly change estimate at midpoint = daily difference × 7 ÷ 7700 = '
-          '${f(weekly, 2)} kg',
-    ];
-
-    if (goal == 'Cut' && bf != null && goalBf != null) {
-      final lean = w * (1 - bf / 100);
-      final goalWeight = lean / (1 - goalBf / 100);
-      final loss = w - goalWeight;
-      steps.add('Lean mass = ${f(lean, 1)} kg. Target weight = lean ÷ '
-          '(1 − ${f(goalBf)}%) = ${f(goalWeight, 1)} kg');
-      if (weekly < -0.01) {
-        final need = loss / -weekly;
-        notes.add('About ${f(need)} weeks (roughly ${f(need * 0.8)} to '
-            '${f(need * 1.4)}) to lose ${f(loss, 1)} kg.');
-        steps.add('Time = ${f(loss, 1)} kg ÷ ${f(-weekly, 2)} kg per week');
-      } else {
-        notes.add('No safe deficit at these numbers, so no time estimate.');
-      }
-      if (time != null && time > 0) {
-        final rate = loss / time;
-        if (rate > w * 0.01) {
-          notes.add('${f(time)} weeks would need ${f(rate, 1)} kg a week. '
-              'That is unrealistic and unsafe.');
-        }
-      }
-    } else if (goal == 'Cut') {
-      notes.add('Add current and target body fat to estimate a body-fat-based target weight.');
-    } else if (goal != 'Maintain') {
-      notes.add('Expect about ${f(weekly, 2)} kg gain a week. Some of it may be fat.');
-    }
-    if (goalKg != null) {
-      final delta = goalKg - w;
-      if (goal == 'Maintain' || delta == 0) {
-        notes.add('Target weight is the same as current weight; use maintenance and monitor trends.');
-      } else if ((goal == 'Cut' && delta < 0) || (goal != 'Cut' && delta > 0)) {
-        final rate = weekly.abs();
-        if (rate > 0.01) {
-          final estimate = delta.abs() / rate;
-          notes.add('At the estimated rate, reaching ${f(goalKg, 1)} kg may take about ${f(estimate)} weeks. This is only a rough estimate; reassess using actual 2–3 week trends.');
-          if (time != null && time > 0 && estimate > time) notes.add('Your selected timeline is shorter than this estimate. Avoid forcing a faster rate.');
-        }
-      } else {
-        notes.add('The entered target weight does not match the direction of the selected goal.');
-      }
-    }
-
-    setState(() {
-      error = null;
-      result = {
-        'calories': calories,
-        'caloriesMin': caloriesMin,
-        'caloriesMax': caloriesMax,
-        'protein': protein,
-        'proteinMin': proteinMin,
-        'proteinMax': proteinMax,
-        'carbs': carbs,
-        'fat': fat,
-        'fiber': calories / 1000 * 14,
-        'tdee': tdee,
-        'goalCode': ['Cut', 'Lean bulk', 'Bulk', 'Maintain'].indexOf(goal).toDouble(),
-      };
-    });
-  }
-
-  Widget box(String title, List<Widget> children) => Container(
+  Widget box(String title, Color color, List<Widget> children) => Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _card,
+          color: const Color(0xFF151518),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _gold.withAlpha(90)),
+          border: Border.all(color: color.withAlpha(150), width: 1.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: const TextStyle(color: _gold, fontSize: 16)),
+            Text(title,
+                style: TextStyle(
+                    color: color, fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             ...children,
           ],
         ),
       );
 
+  Widget row(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Text(label),
+          const SizedBox(width: 12),
+          Expanded(child: Text(value, textAlign: TextAlign.end)),
+        ]),
+      );
+
+  Widget note(String text) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 4),
+        child: Text(text,
+            style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      );
+
   Widget input(String label, TextEditingController c) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: 10),
         child: TextField(
           controller: c,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => change(() {}),
           decoration: InputDecoration(
               labelText: label, border: const OutlineInputBorder()),
         ),
       );
 
-  Widget ring(String name, double eaten, double goalValue, Color color) =>
+  Widget pick<T>(String label, T value, List<T> items, void Function(T) set) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InputDecorator(
+          decoration: InputDecoration(
+              labelText: label, border: const OutlineInputBorder()),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              isExpanded: true,
+              isDense: true,
+              items: items
+                  .map((i) => DropdownMenuItem<T>(value: i, child: Text('$i')))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) change(() => set(v));
+              },
+            ),
+          ),
+        ),
+      );
+
+  Widget check(String label, bool value, void Function(bool) set) =>
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        value: value,
+        title: Text(label, style: const TextStyle(fontSize: 13)),
+        onChanged: (v) => change(() => set(v ?? false)),
+      );
+
+  Widget ring(String name, double eaten, double total, Color color) =>
       Column(children: [
         SizedBox(
-          width: 110,
-          height: 110,
+          width: 100,
+          height: 100,
           child: Stack(fit: StackFit.expand, children: [
             CircularProgressIndicator(
-              value: (eaten / goalValue).clamp(0.0, 1.0).toDouble(),
-              strokeWidth: 10,
+              value: (eaten / total).clamp(0.0, 1.0).toDouble(),
+              strokeWidth: 9,
               color: color,
               backgroundColor: color.withAlpha(60),
             ),
-            Center(child: Text('${f(eaten)}\n/ ${f(goalValue)}',
-                textAlign: TextAlign.center)),
+            Center(
+                child: Text('${f(eaten)}\n/ ${f(total)}',
+                    textAlign: TextAlign.center)),
           ]),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(name),
       ]);
 
+  List<Widget> results() {
+    final male = widget.male, w = widget.weight;
+    final cut = goal == 'Cut';
+    final bf = read(bodyFat), goalBf = cut ? read(target) : null;
+    final lowest = male ? 8 : 16;
+
+    String? problem;
+    if (widget.age < 18) {
+      problem = 'This planner is for adults only.';
+    } else if (pregnant || disorder || medical) {
+      problem = 'Please plan this with a doctor or dietitian instead.';
+    } else if (bf != null && (bf < 3 || bf > 60)) {
+      problem = 'Check your body fat %.';
+    } else if (goalBf != null && goalBf < lowest) {
+      problem = 'The lowest target this planner allows is $lowest%.';
+    } else if (goalBf != null && bf != null && goalBf >= bf) {
+      problem = 'Your target must be below your current body fat.';
+    }
+    if (problem != null) {
+      return [box('Check these', Colors.orangeAccent, [Text(problem)])];
+    }
+
+    final bmr = 10 * w + 6.25 * widget.height - 5 * widget.age +
+        (male ? 5 : -161);
+    final factor = _factors[widget.activity] ?? 1.55;
+    final tdee = bmr * factor;
+    final large = bigger && (bf == null || bf >= (male ? 15 : 23));
+    final percent = {
+          'Cut': large ? -0.20 : -0.15,
+          'Lean bulk': 0.08,
+          'Bulk': 0.15,
+        }[goal] ??
+        0.0;
+    final floor = male ? 1500.0 : 1200.0;
+    final calories = (max(tdee * (1 + percent), floor) / 10).round() * 10.0;
+    final difference = calories - tdee;
+    final actual = difference / tdee * 100;
+    final weekly = difference * 7 / 7700;
+    final perKg = cut
+        ? [1.8, 2.2, 2.4]
+        : goal == 'Maintenance'
+            ? [1.4, 1.6, 2.0]
+            : [1.6, 1.8, 2.2];
+    final protein = (w * perKg[1]).roundToDouble();
+    final fat = max(0.8 * w, 0.25 * calories / 9).roundToDouble();
+    final carbs =
+        max(0.0, (calories - protein * 4 - fat * 9) / 4).roundToDouble();
+    final fibre = (calories / 1000 * 14).roundToDouble();
+
+    final warnings = <String>[];
+    final goalRows = <Widget>[];
+    if (days < 2) warnings.add('Lift at least 2 days a week to keep muscle.');
+    if (cut && weekly > -0.01) {
+      warnings.add('There is no safe calorie deficit at these numbers.');
+    }
+    if (bf != null && goalBf != null) {
+      final lean = w * (1 - bf / 100);
+      final goalWeight = lean / (1 - goalBf / 100);
+      final loss = w - goalWeight;
+      goalRows.addAll([
+        row('Fat-free mass', '${f(lean, 1)} kg'),
+        row('Target weight', '${f(goalWeight, 1)} kg'),
+        row('Change needed', '-${f(loss, 1)} kg'),
+      ]);
+      final base = weekly < -0.01 ? loss / -weekly : null;
+      if (base != null) {
+        goalRows.add(row('Estimated time',
+            'about ${f(base * 1.15)} weeks (${f(base * 0.9)} to ${f(base * 1.6)})'));
+      }
+      final weeks = date == null
+          ? 0.0
+          : date!.difference(DateUtils.dateOnly(DateTime.now())).inDays / 7;
+      if (weeks > 0) {
+        final need = loss / weeks;
+        final daily = need * 1100;
+        goalRows.addAll([
+          row('Needed per week', '-${f(need, 1)} kg'),
+          row('Needed per day', '-${f(daily)} kcal (rough)'),
+        ]);
+        if (need > w * 0.01) {
+          warnings.add('Losing ${f(need, 1)} kg a week (${f(need / w * 100, 1)}% '
+              'of body weight) is over the 1% limit. This date is unrealistic.');
+        }
+        if (daily > tdee * 0.25) {
+          warnings.add('That date needs about ${f(daily)} kcal less a day, over '
+              '25% of maintenance. Not recommended.');
+        }
+        if (base != null && base * 1.15 > weeks) {
+          warnings.add('At your calorie target it takes about ${f(base * 1.15)} '
+              'weeks, longer than the ${f(weeks)} you have.');
+        }
+      }
+      goalRows.add(note('Assumes you keep your lean mass. The time allows for '
+          'progress slowing. It is an estimate, not a promise.'));
+    } else if (cut) {
+      goalRows.add(note('Add your current and target body fat to see the time.'));
+    } else if (goal != 'Maintenance') {
+      goalRows.add(note('Aim to gain about 0.25 to 0.5% of body weight a week, '
+          'slower if you are advanced. Some of it may be fat.'));
+    }
+
+    final low = min(weekly * 0.7, weekly * 1.3);
+    final high = max(weekly * 0.7, weekly * 1.3);
+    final steps = [
+      'BMR = 10 × ${f(w, 1)} + 6.25 × ${f(widget.height)} − 5 × ${widget.age} '
+          '${male ? '+ 5' : '− 161'} = ${f(bmr)} kcal (Mifflin-St Jeor)',
+      'TDEE = BMR × $factor = ${f(tdee)} kcal',
+      'Calories = TDEE ${f(actual, 1)}% = ${f(calories)} kcal '
+          '(never below ${f(floor)})',
+      'Protein = ${perKg[1]} g × ${f(w, 1)} kg = ${f(protein)} g',
+      'Fat = higher of 0.8 g/kg or 25% of calories = ${f(fat)} g',
+      'Carbs = remaining calories ÷ 4 = ${f(carbs)} g',
+      'Weekly change = ${f(difference)} × 7 ÷ 7700 = ${f(weekly, 2)} kg',
+      'Real needs can differ by 10% or more. General information, not '
+          'medical advice.',
+    ];
+
+    return [
+      if (warnings.isNotEmpty)
+        box('Check these', Colors.orangeAccent, [
+          for (final text in warnings)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 10), child: Text(text)),
+        ]),
+      box('Energy', Colors.greenAccent, [
+        row('BMR', '${f(bmr)} kcal'),
+        row('TDEE', '${f(tdee)} kcal'),
+        row('Target calories', '${f(calories)} kcal'),
+        row('Versus maintenance', '${f(actual, 1)}%'),
+        row('Estimated change', '${f(low, 1)} to ${f(high, 1)} kg a week'),
+        note('Adjust using your 2 to 3 week weight trend.'),
+      ]),
+      if (goalRows.isNotEmpty)
+        box(cut ? 'Body-fat goal' : 'Progress', Colors.lightBlueAccent,
+            goalRows),
+      box('Protein', Colors.purpleAccent, [
+        row('Minimum', '${f(w * perKg[0])} g (${perKg[0]} g/kg)'),
+        row('Recommended', '${f(protein)} g (${perKg[1]} g/kg)'),
+        row('Upper target', '${f(w * perKg[2])} g (${perKg[2]} g/kg)'),
+        note('About ${f(protein / meals)} g in each of $meals meals.'),
+      ]),
+      box('Daily macros', _gold, [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          ring('Calories', widget.eatenCalories, calories, Colors.redAccent),
+          ring('Protein', widget.eatenProtein, protein, Colors.lightGreen),
+        ]),
+        row('Protein', '${f(protein)} g'),
+        row('Carbohydrate', '${f(carbs)} g'),
+        row('Fat', '${f(fat)} g'),
+        row('Fibre', '${f(fibre)} g'),
+        note('Optional: creatine monohydrate, 3 to 5 g a day.'),
+        ElevatedButton(
+          onPressed: () => widget.onUse({
+            'calories': calories,
+            'protein': protein,
+            'carbs': carbs,
+            'fat': fat,
+            'fiber': fibre,
+          }),
+          child: const Text('USE THESE TARGETS'),
+        ),
+      ]),
+      box('How this was worked out', Colors.white70, [
+        ExpansionTile(
+          title: const Text('Show the steps'),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final s in steps) note(s)],
+        ),
+        ExpansionTile(
+          title: const Text('References'),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final r in _refs) note(r)],
+        ),
+      ]),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final r = result;
+    final d = date;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(title: const Text('My plan')),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        box('Goal', [
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: [
-              for (final g in ['Cut', 'Lean bulk', 'Bulk', 'Maintain'])
-                ButtonSegment(value: g, label: Text(g)),
-            ],
-            selected: {goal},
-            onSelectionChanged: (s) => setState(() {
-              goal = s.first;
-              result = null;
-            }),
-          ),
-          const SizedBox(height: 12),
-          input('Body fat % now', bodyFat),
-          if (goal == 'Cut') input('Target body fat % (optional)', target),
-          input('Target weight (optional, kg)', targetWeight),
-          input('Timeline (optional, weeks)', weeks),
+        box('Your plan', _gold, [
+          note('From your Profile: ${widget.age} years, '
+              '${widget.male ? 'male' : 'female'}, ${f(widget.height)} cm, '
+              '${f(widget.weight, 1)} kg, ${widget.activity}.'),
+          const SizedBox(height: 8),
+          pick('Goal', goal, ['Cut', 'Lean bulk', 'Bulk', 'Maintenance'],
+              (v) => goal = v),
+          pick('Training experience', experience,
+              ['Beginner', 'Intermediate', 'Advanced'], (v) => experience = v),
+          pick('Lifting days a week', days, [0, 1, 2, 3, 4, 5, 6],
+              (v) => days = v),
+          pick('Meals a day', meals, [2, 3, 4, 5, 6], (v) => meals = v),
+          input('Body fat % (optional)', bodyFat),
           ExpansionTile(
             title: const Text('Estimate body fat with a tape'),
             children: [
@@ -292,75 +424,42 @@ class _PlanScreenState extends State<PlanScreen> {
               input('Waist at navel (cm)', waist),
               if (!widget.male) input('Hip (cm)', hip),
               OutlinedButton(onPressed: tape, child: const Text('ESTIMATE')),
-              const Text('A rough estimate, not a scan.'),
+              note('A rough estimate, not a scan.'),
             ],
           ),
-          CheckboxListTile(
-            value: caution,
-            title: const Text(
-              'Pregnant, breastfeeding, past eating disorder or a '
-              'medical condition',
-              style: TextStyle(fontSize: 12),
+          if (goal == 'Cut') input('Target body fat % (optional)', target),
+          if (goal == 'Cut')
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Target date (optional)'),
+              subtitle:
+                  Text(d == null ? 'Not set' : '${d.day}/${d.month}/${d.year}'),
+              trailing: const Icon(Icons.calendar_today, color: _gold),
+              onTap: () async {
+                final today = DateUtils.dateOnly(DateTime.now());
+                final picked = await showDatePicker(
+                  context: context,
+                  firstDate: today,
+                  lastDate: today.add(const Duration(days: 730)),
+                );
+                if (picked != null && mounted) change(() => date = picked);
+              },
             ),
-            onChanged: (v) => setState(() {
-              caution = v ?? false;
-              result = null;
-            }),
-          ),
-          if (error != null)
-            Text(error!, style: const TextStyle(color: Colors.orangeAccent)),
+          if (goal == 'Cut')
+            check('Allow a larger deficit when it is safe', bigger,
+                (v) => bigger = v),
+          check('I am pregnant or breastfeeding', pregnant,
+              (v) => pregnant = v),
+          check('I have a history of an eating disorder', disorder,
+              (v) => disorder = v),
+          check('I have a medical condition, such as diabetes or kidney disease',
+              medical, (v) => medical = v),
           ElevatedButton(
-              onPressed: calculate, child: const Text('CALCULATE MY PLAN')),
+            onPressed: () => change(() => show = true),
+            child: const Text('CALCULATE MY PLAN'),
+          ),
         ]),
-        if (r != null) ...[
-          box('Daily targets', [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ring('Calories', widget.eatenCalories, r['calories']!,
-                    Colors.redAccent),
-                ring('Protein (g)', widget.eatenProtein, r['protein']!,
-                    Colors.lightGreenAccent),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Calorie target range: ${f(r['caloriesMin']!)}–'
-              '${f(r['caloriesMax']!)} kcal/day',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: _gold, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              'Protein target range: ${f(r['proteinMin']!)}–'
-              '${f(r['proteinMax']!)} g/day',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.lightGreenAccent,
-                  fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Text('Maintenance ${f(r['tdee']!)} kcal • Carbs ${f(r['carbs']!)} g • '
-                'Fat ${f(r['fat']!)} g • Fiber ${f(r['fiber']!)} g'),
-            for (final n in notes)
-              Padding(padding: const EdgeInsets.only(top: 8), child: Text(n)),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, r),
-              child: const Text('USE THESE TARGETS'),
-            ),
-          ]),
-          box('How this was calculated', [
-            for (final s in steps)
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(s)),
-            const Text(
-              'These are starting estimates, not exact requirements. '
-              'Use the range, monitor your 2–3 week average weight trend, '
-              'training performance and recovery, then adjust gradually. '
-              'The calorie floor is only a screening safeguard, not a guarantee '
-              'that a target is appropriate for you.',
-              style: TextStyle(color: Colors.white54, fontSize: 11),
-            ),
-          ]),
-        ],
+        if (show) ...results(),
       ]),
     );
   }
