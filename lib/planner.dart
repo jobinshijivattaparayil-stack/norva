@@ -1,4 +1,4 @@
- import 'dart:convert';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,7 +33,10 @@ class PlanScreen extends StatefulWidget {
     required this.eatenCalories,
     required this.eatenProtein,
     required this.onUse,
+    this.initialGoal,
   });
+
+  final Object? initialGoal;
 
   final int age;
   final double height, weight, eatenCalories, eatenProtein;
@@ -60,6 +63,14 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   void initState() {
     super.initState();
+    final start = '${widget.initialGoal}'.toLowerCase();
+    if (start.contains('lean')) {
+      goal = 'Lean bulk';
+    } else if (start.contains('bulk')) {
+      goal = 'Bulk';
+    } else if (start.contains('maint')) {
+      goal = 'Maintenance';
+    }
     restore();
   }
 
