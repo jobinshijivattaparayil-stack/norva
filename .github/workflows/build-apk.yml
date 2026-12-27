@@ -40,7 +40,13 @@ jobs:
           PY
       - name: Install dependencies
         run: flutter pub get
-
+      - name: NOVRA icon and name
+        run: |
+          RES=android/app/src/main/res
+          mkdir -p $RES/drawable-xxxhdpi $RES/mipmap-anydpi-v26
+          cp app_icon.png $RES/drawable-xxxhdpi/ic_fg.png
+          echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground android:drawable="@drawable/ic_fg"/></adaptive-icon>' > $RES/mipmap-anydpi-v26/ic_launcher.xml
+          sed -i 's/android:label="[^"]*"/android:label="NOVRA"/' android/app/src/main/AndroidManifest.xml
       - name: Build NOVRA APK
         run: flutter build apk --release
 
