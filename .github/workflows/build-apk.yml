@@ -27,7 +27,17 @@ jobs:
 
       - name: Generate Android project
         run: flutter create --platforms=android --org com.novra .
-
+      - name: Add activity recognition permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />'
+          if "android.permission.ACTIVITY_RECOGNITION" not in content:
+              content = content.replace("    <application", permission + "\n    <application", 1)
+              manifest.write_text(content)
+          PY
       - name: Install dependencies
         run: flutter pub get
 
