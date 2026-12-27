@@ -32,7 +32,6 @@ class PlanScreen extends StatefulWidget {
     required this.activity,
     required this.eatenCalories,
     required this.eatenProtein,
-    required this.onUse,
     this.initialGoal,
   });
 
@@ -42,7 +41,6 @@ class PlanScreen extends StatefulWidget {
   final double height, weight, eatenCalories, eatenProtein;
   final bool male;
   final String activity;
-  final void Function(Map<String, double>) onUse;
 
   @override
   State<PlanScreen> createState() => _PlanScreenState();
@@ -63,6 +61,11 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   void initState() {
     super.initState();
+    applyStartGoal();
+    restore();
+  }
+
+  void applyStartGoal() {
     final start = '${widget.initialGoal}'.toLowerCase();
     if (start.contains('lean')) {
       goal = 'Lean bulk';
@@ -70,8 +73,9 @@ class _PlanScreenState extends State<PlanScreen> {
       goal = 'Bulk';
     } else if (start.contains('maint')) {
       goal = 'Maintenance';
+    } else if (start.contains('cut')) {
+      goal = 'Cut';
     }
-    restore();
   }
 
   Future<void> restore() async {
@@ -92,6 +96,7 @@ class _PlanScreenState extends State<PlanScreen> {
       date = DateTime.tryParse(d['date'] as String);
       bodyFat.text = d['bodyFat'] as String;
       target.text = d['target'] as String;
+      applyStartGoal();
     });
   }
 
@@ -384,7 +389,10 @@ class _PlanScreenState extends State<PlanScreen> {
         row('Fibre', '${f(fibre)} g'),
         note('Optional: creatine monohydrate, 3 to 5 g a day.'),
         ElevatedButton(
-          onPressed: () => widget.onUse({
+          onPressed: () => Navigator.pop(context, <String, double>{
+            'goalCode': ['Cut', 'Lean bulk', 'Bulk', 'Maintenance']
+                .indexOf(goal)
+                .toDouble(),
             'calories': calories,
             'protein': protein,
             'carbs': carbs,
@@ -414,6 +422,7 @@ class _PlanScreenState extends State<PlanScreen> {
     final d = date;
     return Scaffold(
       backgroundColor: Colors.black,
+      appBar: AppBar(title: const Text('My plan')),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         box('Your plan', _gold, [
           note('From your Profile: ${widget.age} years, '
