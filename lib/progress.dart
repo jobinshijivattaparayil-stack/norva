@@ -122,15 +122,59 @@ class _ProgressScreenState extends State<ProgressScreen> {
       const SizedBox(height: 14),
       Row(children: [_stat('CURRENT WEIGHT', '${latest.toStringAsFixed(1)} kg'), const SizedBox(width: 10), _stat('CHANGE', '${change >= 0 ? '+' : ''}${change.toStringAsFixed(1)} kg')]),
       _panel('WEIGHT PROGRESS', [
-        TextField(controller: _weightController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Log today's weight', suffixText: 'kg', border: OutlineInputBorder())),
-        const SizedBox(height: 8),
-        SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _saveWeight, child: const Text('SAVE WEIGHT'))),
-        const SizedBox(height: 12),
-        SegmentedButton<String>(showSelectedIcon: false, segments: const [ButtonSegment(value: 'Weekly', label: Text('Week')), ButtonSegment(value: 'Monthly', label: Text('Month')), ButtonSegment(value: 'Overall', label: Text('All'))], selected: {period}, onSelectionChanged: (s) => setState(() => period = s.first)),
-        const SizedBox(height: 14),
-        if (shown.length < 2) const Text('Add at least two dated weigh-ins to see your weight trend.', style: TextStyle(color: Colors.white60)) else SizedBox(height: 160, child: CustomPaint(painter: _ProgressChart(shown.map((e) => (e['weight'] as num).toDouble()).toList()), child: const SizedBox.expand())),
-        Text('${shown.length} weigh-in(s) • change ${shown.length < 2 ? '—' : '${( (shown.last['weight'] as num).toDouble() - (shown.first['weight'] as num).toDouble()).toStringAsFixed(1)} kg'}', style: const TextStyle(color: Colors.white54, fontSize: 11)),
-      ]),
+  TextField(
+    controller: _weightController,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: const InputDecoration(
+      labelText: 'Log today\'s weight',
+      suffixText: 'kg',
+      border: OutlineInputBorder(),
+    ),
+  ),
+  const SizedBox(height: 8),
+  SizedBox(
+    width: double.infinity,
+    child: ElevatedButton(
+      onPressed: _saveWeight,
+      child: const Text('SAVE WEIGHT'),
+    ),
+  ),
+  const SizedBox(height: 12),
+  Wrap(
+    spacing: 8,
+    children: ['Weekly', 'Monthly', 'Overall'].map((p) {
+      return ChoiceChip(
+        label: Text(p),
+        selected: period == p,
+        onSelected: (_) {
+          setState(() {
+            period = p;
+          });
+        },
+      );
+    }).toList(),
+  ),
+  const SizedBox(height: 14),
+  if (shown.length < 2)
+    const Text(
+      'Add at least two dated weigh-ins to see your weight trend.',
+      style: TextStyle(color: Colors.white60),
+    )
+  else
+    SizedBox(
+      height: 160,
+      child: CustomPaint(
+        painter: _ProgressChart(
+          shown.map((e) => (e['weight'] as num).toDouble()).toList(),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  Text(
+    '${shown.length} weigh-in(s)',
+    style: const TextStyle(color: Colors.white54, fontSize: 11),
+  ),
+]),
       _panel('CONSISTENCY OVERVIEW', [
         _metric(Icons.calendar_month, 'Workout days', '$workoutDays', 'Days recorded as gym attendance'),
         _metric(Icons.local_fire_department, 'Calories within target', '$calorieDays', 'Days at or below current calorie target'),
