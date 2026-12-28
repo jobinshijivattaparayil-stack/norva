@@ -85,7 +85,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     weights.sort((a, b) => a['date'].toString().compareTo(b['date'].toString()));
     await _prefs?.setString('novra_progress_v1', jsonEncode({'weights': weights}));
     _weightController.clear();
-    onWeightChanged?.call(value);
+    widget.onWeightChanged?.call(value);
     if (mounted) setState(() {});
   }
 
