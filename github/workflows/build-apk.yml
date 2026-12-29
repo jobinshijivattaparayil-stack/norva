@@ -1,1 +1,66 @@
+name: Build NOVRA Android APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generate Android project
+        run: flutter create --platforms=android --org com.novra .
+
+      - name: Configure Firebase
+        run: |
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
+
+      - name: Add activity recognition permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />'
+          if "android.permission.ACTIVITY_RECOGNITION" not in content:
+              content = content.replace("    <application", permission + "\\n    <application", 1)
+              manifest.write_text(content)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: NOVRA icon and name
+        run: |
+          RES=android/app/src/main/res
+          mkdir -p $RES/drawable-xxxhdpi $RES/mipmap-anydpi-v26
+          cp app_icon.png $RES/drawable-xxxhdpi/ic_fg.png
+          echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground android:drawable="@drawable/ic_fg"/></adaptive-icon>' > $RES/mipmap-anydpi-v26/ic_launcher.xml
+          sed -i 's/android:label="[^"]*"/android:label="NOVRA"/' android/app/src/main/AndroidManifest.xml
+
+      - name: Build NOVRA APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVRA-Android-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
