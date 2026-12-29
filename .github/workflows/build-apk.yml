@@ -10,6 +10,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,20 +33,31 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org com.novra .
 
-      - name: Configure Firebase
+      - name: Configure Firebase and signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          mkdir -p android/app
-          cp google-services.json android/app/google-services.json
+          test -n "$KEYSTORE_BASE64" || { echo "Add the KEYSTORE_BASE64 secret"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > android/novra.keystore
+          SHA=$(keytool -list -v -keystore android/novra.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep -m1 'SHA1:' | awk '{print $2}')
+          test -n "$SHA" || { echo "Could not open the keystore: check the four signing secrets"; exit 1; }
+          grep -qi "$(echo "$SHA" | tr -d :)" google-services.json || { echo "Add SHA-1 $SHA in Firebase, then upload the new google-services.json"; exit 1; }
+          cp google-services.json android/app/
+          sed -i '/id("com.android.application")/a\    id("com.google.gms.google-services") version "4.6.0" apply false' android/settings.gradle.kts
+          sed -i '/id("com.android.application")/a\    id("com.google.gms.google-services")' android/app/build.gradle.kts
+          grep -q google-services android/settings.gradle.kts
+          grep -q google-services android/app/build.gradle.kts
+          printf '\nandroid { signingConfigs { getByName("debug") { storeFile = rootProject.file("novra.keystore"); storePassword = System.getenv("KEYSTORE_PASSWORD"); keyAlias = System.getenv("KEY_ALIAS"); keyPassword = System.getenv("KEY_PASSWORD") } } }\n' >> android/app/build.gradle.kts
 
       - name: Add activity recognition permission
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
           content = manifest.read_text()
           permission = '    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />'
-          if "android.permission.ACTIVITY_RECOGNITION" not in content:
-              content = content.replace("    <application", permission + "\\n    <application", 1)
+          if 'android.permission.ACTIVITY_RECOGNITION' not in content:
+              content = content.replace('    <application', permission + "\n    <application", 1)
               manifest.write_text(content)
           PY
 
