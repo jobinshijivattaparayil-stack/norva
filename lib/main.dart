@@ -15,7 +15,7 @@ import 'greeting_header.dart';
 import 'profile_screen.dart';
 import 'widgets/nutrition_progress_card.dart';
 import 'widgets/liquid_range_ring.dart';
-
+import 'google_button.dart';
 void main() {
   runApp(const NovraApp());
 }
@@ -272,6 +272,19 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     ),
                   ),
                 ),
+                                if (stage == 2) ...[
+                  const SizedBox(height: 14),
+                  GoogleButton(
+                    onSignedIn: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DashboardScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ],
             ),
           ),
