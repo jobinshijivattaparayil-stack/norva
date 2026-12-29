@@ -16,7 +16,17 @@ import 'profile_screen.dart';
 import 'widgets/nutrition_progress_card.dart';
 import 'widgets/liquid_range_ring.dart';
 import 'google_button.dart';
-void main() {
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+bool signedIn = false;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+    signedIn = FirebaseAuth.instance.currentUser != null;
+  } catch (_) {}
   runApp(const NovraApp());
 }
 
@@ -56,7 +66,7 @@ class NovraApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const WelcomeScreen(),
+            home: signedIn ? const DashboardScreen() : const WelcomeScreen(),
     );
   }
 }
