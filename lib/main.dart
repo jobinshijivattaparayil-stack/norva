@@ -19,6 +19,7 @@ import 'google_button.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'step_goal.dart';
 bool signedIn = false;
 FirebaseAnalytics? novraAnalytics;
 
@@ -356,7 +357,7 @@ final targetWeightController = TextEditingController(text: '65');
   double water = 0;
 
   // Daily steps from the phone's hardware step-counter sensor.
-  static const int dailyStepGoal = 10000;
+  int dailyStepGoal = 8000;
   int todaySteps = 0;
   String stepStatus = 'Waiting for phone sensor';
   StreamSubscription<StepCount>? _stepSubscription;
@@ -444,9 +445,11 @@ Future<void> _loadEverything() async {
     }
     _stepDay = _dateKey(DateTime.now());
     todaySteps = prefs.getInt('novra_steps_$_stepDay') ?? 0;
-    _lastRawStepCount = prefs.getInt('novra_steps_last_raw');
+       _lastRawStepCount = prefs.getInt('novra_steps_last_raw');
+    dailyStepGoal = prefs.getInt('novra_step_goal') ?? 8000;
   });
   _startStepTracking();
+  if (!prefs.containsKey('novra_step_goal')) _editStepGoal(); 
 }
 
 Future<void> _startStepTracking() async {
@@ -1390,7 +1393,12 @@ void _recalculateNutritionTotals() {
       ),
     );
   }
-
+Future<void> _editStepGoal() async {
+  final value = await showStepGoalSheet(context, dailyStepGoal);
+  if (value == null || !mounted) return;
+  setState(() => dailyStepGoal = value);
+  await _prefs?.setInt('novra_step_goal', value);
+}
 Widget _stepCounterCard() {
   final progress = (todaySteps / dailyStepGoal).clamp(0.0, 1.0).toDouble();
   final distanceKm = todaySteps * (heightCm * 0.00415) / 1000;
@@ -1400,7 +1408,10 @@ Widget _stepCounterCard() {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         cardTitle(Icons.directions_walk, 'Daily Steps',
-            trailing: pill('10,000 goal')),
+            trailing: GestureDetector(
+  onTap: _editStepGoal,
+  child: pill('$dailyStepGoal goal ✎'),
+)),
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
