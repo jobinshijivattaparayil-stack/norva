@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-const _green = Color(0xFF216A5C), _bg = Color(0xFFF4F5F3), _ink = Color(0xFF333333);
+const _green = Color(0xFF2F8F7B), _bg = Color(0xFF000000), _ink = Color(0xFFF5F0E5);
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -31,7 +31,7 @@ class _OnboardingState extends State<OnboardingScreen> {
 
   Widget unitToggle(String a, String b, bool first, ValueChanged<bool> set) =>
       Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(40)),
+        decoration: BoxDecoration(color: const Color(0xFF1C1C1C), borderRadius: BorderRadius.circular(40)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final (label, v) in [(a, true), (b, false)])
             GestureDetector(
@@ -79,11 +79,11 @@ class _OnboardingState extends State<OnboardingScreen> {
           margin: const EdgeInsets.all(8),
           padding: EdgeInsets.symmetric(vertical: icon == null ? 18 : 36),
           decoration: BoxDecoration(
-              color: on ? const Color(0xFFEAF0EF) : Colors.white,
+              color: on ? const Color(0xFF13302A) : const Color(0xFF1C1C1C),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: on ? _green : Colors.black12, width: on ? 2 : 1)),
+              border: Border.all(color: on ? _green : Colors.white24, width: on ? 2 : 1)),
           child: Column(children: [
-            if (icon != null) Icon(icon, size: 48, color: Colors.black),
+            if (icon != null) Icon(icon, size: 48, color: _ink),
             Text(label, style: const TextStyle(fontSize: 18, color: _ink)),
           ]),
         ),
@@ -128,7 +128,7 @@ class _OnboardingState extends State<OnboardingScreen> {
                           : target > bmiKg(24.9) ? 'That’s above the typical range of $range.'
                           : 'Your target is within the typical range of $range.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: tooLow ? Colors.red.shade800 : _green)),
+                      style: TextStyle(fontSize: 16, color: tooLow ? Colors.red.shade300 : _green)),
                   weightPicker(target, (v) => target = v),
                   unitToggle('Kg', 'Lb', kg, (v) => kg = v),
                 ])),
@@ -150,13 +150,13 @@ class _OnboardingState extends State<OnboardingScreen> {
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 0; i < 7; i++)
               Container(width: 24, height: 6, margin: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(color: i <= step ? _green : Colors.black12, borderRadius: BorderRadius.circular(6))),
+                  decoration: BoxDecoration(color: i <= step ? _green : Colors.white24, borderRadius: BorderRadius.circular(6))),
           ]),
           Expanded(
             child: ListView(padding: const EdgeInsets.all(24), children: [
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 30, color: _ink, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
-              Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Colors.black54)),
+              Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Colors.white60)),
               const SizedBox(height: 32),
               body,
             ]),
